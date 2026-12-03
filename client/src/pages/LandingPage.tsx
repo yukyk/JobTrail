@@ -1,6 +1,19 @@
 import { Hero } from '../sections/Hero'
+import { Sources } from '../sections/Sources'
+import { Features } from '../sections/Features'
+import { HowItWorks } from '../sections/HowItWorks'
+import { Faq } from '../sections/Faq'
+import { FinalCta } from '../sections/FinalCta'
 
-/** F1 ships the hero only; the rest of the landing page (features, sources, FAQ) is F2. */
 export function LandingPage() {
-  return <Hero />
+  return (
+    <>
+      <Hero />
+      <Sources />
+      <Features />
+      <HowItWorks />
+      <Faq />
+      <FinalCta />
+    </>
+  )
 }
