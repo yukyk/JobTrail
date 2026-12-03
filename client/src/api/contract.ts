@@ -117,10 +117,10 @@ export type SavedSearch = z.infer<typeof savedSearchSchema>
 export const savedSearchInputSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   query: z.string().min(1, 'Search terms are required'),
-  location: z.string().default(''),
-  remoteOnly: z.boolean().default(false),
-  sources: z.array(z.string()).default([]),
-  notifyEmail: z.boolean().default(false),
+  location: z.string(),
+  remoteOnly: z.boolean(),
+  sources: z.array(z.string()),
+  notifyEmail: z.boolean(),
 })
 export type SavedSearchInput = z.infer<typeof savedSearchInputSchema>
 
