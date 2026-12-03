@@ -25,28 +25,33 @@ export const JOB_SOURCES = [
   },
 ] as const
 
+/**
+ * Order matters: on a 6-column grid, a 4+2 row followed by a 2+4 row offsets the
+ * vertical seam between rows — like staggered brick courses, or interlocking puzzle
+ * pieces — instead of one long shared gridline straight down the page.
+ */
 export const FEATURES = [
   {
     title: 'Aggregated & deduped search',
     description:
       'JobTrail queries every source in parallel and merges matching postings into one canonical job, so the same listing from two boards never shows up twice.',
-    size: 'main',
+    size: 'wide',
+  },
+  {
+    title: 'Saved search alerts',
+    description: 'Save a search once; it reruns daily and flags new matches for you.',
+    size: 'narrow',
+  },
+  {
+    title: 'Follow-up reminders',
+    description: 'Set a follow-up date on any application and get a reminder when it comes due.',
+    size: 'narrow',
   },
   {
     title: 'Application pipeline',
     description:
       'Move every application through saved, applied, assessment, interview, and offer — with a full status history.',
     size: 'wide',
-  },
-  {
-    title: 'Saved search alerts',
-    description: 'Save a search once; it reruns daily and flags new matches for you.',
-    size: 'small',
-  },
-  {
-    title: 'Follow-up reminders',
-    description: 'Set a follow-up date on any application and get a reminder when it comes due.',
-    size: 'small',
   },
 ] as const
 

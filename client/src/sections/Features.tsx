@@ -10,10 +10,11 @@ const ICONS: Record<string, ComponentType<{ className?: string }>> = {
   'Follow-up reminders': AlarmClock,
 }
 
+// Alternating wide/narrow spans per row (see landingContent.ts) — each row's height
+// comes from its own content, never forced, so no box carries dead space beneath it.
 const SIZE_CLASSES: Record<(typeof FEATURES)[number]['size'], string> = {
-  main: 'lg:col-span-2 lg:row-span-2',
-  wide: 'lg:col-span-2',
-  small: '',
+  wide: 'lg:col-span-4',
+  narrow: 'lg:col-span-2',
 }
 
 export function Features() {
@@ -33,7 +34,7 @@ export function Features() {
           </p>
         </Reveal>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-rows-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-6">
           {FEATURES.map((feature) => {
             const Icon = ICONS[feature.title]
             return (
