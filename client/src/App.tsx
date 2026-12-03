@@ -26,8 +26,11 @@ const ForgotPasswordPage = lazy(() =>
 const ResetPasswordPage = lazy(() =>
   import('./pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })),
 )
-const AppHomePlaceholderPage = lazy(() =>
-  import('./pages/AppHomePlaceholderPage').then((m) => ({ default: m.AppHomePlaceholderPage })),
+const AppLayout = lazy(() =>
+  import('./components/layout/AppLayout').then((m) => ({ default: m.AppLayout })),
+)
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
 )
 
 function App() {
@@ -57,11 +60,13 @@ function App() {
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-            <Route element={<ProtectedRoute />}>
-              <Route path="/app" element={<AppHomePlaceholderPage />} />
-            </Route>
-
             <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+
+          <Route element={<ProtectedRoute />}>
+            <Route path="/app" element={<AppLayout />}>
+              <Route index element={<DashboardPage />} />
+            </Route>
           </Route>
         </Routes>
       </Suspense>
