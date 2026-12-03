@@ -1,0 +1,203 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens — red noir theme.
+ * Converted from docs/design-reference.html. Dark-only for now (CLAUDE.md skips light
+ * mode), but tokens live on :root so a future [data-theme="light"] override is possible
+ * without touching components.
+ *
+ * Tailwind v4 reads "--color-*", "--font-*" etc. from @theme and turns them into utilities
+ * (bg-accent, text-accent, font-display, ...). The zinc/white/black scale already ships
+ * with Tailwind's default theme, so it isn't redefined here.
+ */
+@theme {
+  --color-accent: #ef233c;
+  --color-accent-glow: rgba(239, 35, 60, 0.5);
+  /* Lighter tint for the rare case accent text needs to pass AA at small sizes. */
+  --color-accent-text: #ff6b7d;
+
+  --color-bg: #000000;
+  --color-surface: var(--color-zinc-950);
+  --color-border: rgba(255, 255, 255, 0.1);
+  /* zinc-400 is the darkest gray that still clears 4.5:1 contrast on black (AA for
+     normal text) — zinc-500/600, used in the original reference, do not. */
+  --color-muted: var(--color-zinc-400);
+
+  --font-display: 'Manrope', sans-serif;
+  --font-sans: 'Inter', sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: white;
+    font-family: var(--font-sans);
+  }
+
+  ::selection {
+    background-color: var(--color-accent);
+    color: white;
+  }
+
+  /* Visible focus ring everywhere — never rely on hover-only affordances. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent-text);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+/* ---- Keyframes ported from the reference ---- */
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes border-spin {
+  from {
+    --gradient-angle: 0deg;
+  }
+  to {
+    --gradient-angle: 360deg;
+  }
+}
+
+@keyframes anim-star {
+  from {
+    transform: translateY(0px);
+  }
+  to {
+    transform: translateY(-2000px);
+  }
+}
+
+/* Registers --gradient-angle as an animatable <angle>. Harmless no-op in browsers that
+   don't support @property — the custom property still works, it just won't animate. */
+@property --gradient-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.animate-fade-up {
+  animation: fade-in-up 0.8s ease-out forwards;
+}
+
+/* ---- Shiny CTA button ---- */
+/* Base: a plain, on-brand static border. This is what browsers without @property
+   support see — no broken gradient, no silent failure, just a solid red border. */
+.shiny-cta {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+  border: 2px solid var(--color-accent);
+  background: var(--color-bg);
+  isolation: isolate;
+}
+
+/* Enhancement: only applied where the browser can actually animate the angle.
+   @supports at-rule(@property) feature-detects @property support directly. */
+@supports at-rule(@property) {
+  .shiny-cta {
+    --gradient-angle: 0deg;
+    border: 2px solid transparent;
+    background:
+      linear-gradient(var(--color-bg), var(--color-bg)) padding-box,
+      conic-gradient(
+          from var(--gradient-angle),
+          transparent 0%,
+          var(--color-accent) 5%,
+          var(--color-accent) 15%,
+          var(--color-accent) 30%,
+          transparent 40%,
+          transparent 100%
+        )
+        border-box;
+    animation: border-spin 2.5s linear infinite;
+  }
+}
+
+.shiny-cta::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, white 0.5px, transparent 0);
+  background-size: 4px 4px;
+  opacity: 0.1;
+  z-index: 0;
+}
+
+/* ---- Parallax stars ---- */
+/* Coordinates ported verbatim from the reference; purely decorative dots. */
+.stars-1 {
+  box-shadow:
+    234px 124px #fff,
+    654px 345px #fff,
+    876px 12px #fff,
+    1200px 800px #fff,
+    400px 1500px #fff,
+    1800px 200px #fff,
+    100px 1000px #fff,
+    900px 1900px #fff,
+    500px 600px #fff,
+    1400px 100px #fff,
+    300px 400px #fff,
+    1600px 1200px #fff;
+}
+.stars-2 {
+  box-shadow:
+    123px 456px #fff,
+    789px 234px #fff,
+    456px 890px #fff,
+    1100px 300px #fff,
+    200px 1200px #fff,
+    1500px 500px #fff,
+    600px 1700px #fff,
+    1300px 900px #fff;
+}
+
+.animate-star-slow {
+  animation: anim-star 50s linear infinite;
+}
+.animate-star-fast {
+  animation: anim-star 80s linear infinite;
+}
+
+/* ---- Top header blur ---- */
+.gradient-blur {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 120px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), transparent);
+  backdrop-filter: blur(8px);
+  mask-image: linear-gradient(to bottom, black, transparent);
+}
+
+/* ---- Reduced motion: standards win over the reference ---- */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .shiny-cta,
+  .stars-1,
+  .stars-2,
+  .animate-star-slow,
+  .animate-star-fast {
+    animation: none !important;
+  }
+
+  .animate-fade-up {
+    opacity: 1;
+    transform: none;
+  }
+}
