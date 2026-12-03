@@ -50,6 +50,27 @@ export const FEATURES = [
   },
 ] as const
 
+/**
+ * True architectural facts about how JobTrail is built, not usage/social-proof claims —
+ * this is what replaces the reference's fabricated customer testimonial.
+ */
+export const ENGINEERING_HIGHLIGHTS = [
+  {
+    title: 'Multi-source aggregation',
+    description: 'Adzuna, Remotive, and Arbeitnow queried in parallel, each isolated by a timeout.',
+  },
+  {
+    title: 'Dedupe by design',
+    description:
+      'A unique dedupeKey on title, company, and location makes duplicate postings a database constraint, not an app-level check.',
+  },
+  {
+    title: 'Idempotent & retry-safe',
+    description:
+      'Saving the same job twice is a no-op; a repeated application create returns the existing one instead of erroring.',
+  },
+] as const
+
 export const HOW_IT_WORKS_STEPS = [
   {
     title: 'Search across sources',
