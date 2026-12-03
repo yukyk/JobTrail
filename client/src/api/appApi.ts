@@ -76,6 +76,7 @@ export const appApi = createApi({
 
 export const {
   useSearchJobsQuery,
+  useLazySearchJobsQuery,
   useGetJobQuery,
   useListSavedSearchesQuery,
   useCreateSavedSearchMutation,
