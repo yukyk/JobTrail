@@ -38,6 +38,12 @@ const JobSearchPage = lazy(() =>
 const JobDetailPage = lazy(() =>
   import('./pages/JobDetailPage').then((m) => ({ default: m.JobDetailPage })),
 )
+const PipelineBoardPage = lazy(() =>
+  import('./pages/PipelineBoardPage').then((m) => ({ default: m.PipelineBoardPage })),
+)
+const ApplicationDetailPage = lazy(() =>
+  import('./pages/ApplicationDetailPage').then((m) => ({ default: m.ApplicationDetailPage })),
+)
 
 function App() {
   useAuthBootstrap()
@@ -74,6 +80,8 @@ function App() {
               <Route index element={<DashboardPage />} />
               <Route path="jobs" element={<JobSearchPage />} />
               <Route path="jobs/:id" element={<JobDetailPage />} />
+              <Route path="pipeline" element={<PipelineBoardPage />} />
+              <Route path="applications/:id" element={<ApplicationDetailPage />} />
             </Route>
           </Route>
         </Routes>
