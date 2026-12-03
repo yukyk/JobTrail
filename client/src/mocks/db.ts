@@ -121,6 +121,20 @@ function seedJobs(): MockJob[] {
   }))
 }
 
+function seedUsers(): MockUser[] {
+  return [
+    {
+      id: crypto.randomUUID(),
+      name: 'Demo User',
+      email: 'demo@jobtrail.dev',
+      password: 'Demo1234',
+      emailVerified: true,
+      verifyToken: null,
+      resetToken: null,
+    },
+  ]
+}
+
 function load(): MockDb {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY)
@@ -129,7 +143,7 @@ function load(): MockDb {
     // Corrupt or missing storage — fall through to a fresh mock db.
   }
   return {
-    users: [],
+    users: seedUsers(),
     session: null,
     jobs: seedJobs(),
     savedSearches: [],
