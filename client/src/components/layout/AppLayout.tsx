@@ -1,22 +1,20 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { Logo } from '../brand/Logo'
-import { useAppDispatch, useAppSelector } from '../../app/hooks'
+import { useRef, useState } from 'react'
+import { Outlet, useNavigate } from 'react-router-dom'
+import { X } from 'lucide-react'
+import { useAppDispatch } from '../../app/hooks'
 import { clearCredentials } from '../../features/auth/authSlice'
 import { useLogoutMutation } from '../../api/authApi'
-
-const LINKS = [
-  { to: '/app', label: 'Dashboard' },
-  { to: '/app/jobs', label: 'Job search' },
-  { to: '/app/pipeline', label: 'Pipeline' },
-  { to: '/app/saved-searches', label: 'Saved searches' },
-  { to: '/app/settings', label: 'Settings' },
-]
+import { Sidebar } from './Sidebar'
+import { Topbar } from './Topbar'
 
 export function AppLayout() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
-  const user = useAppSelector((state) => state.auth.user)
   const [logout] = useLogoutMutation()
+  const [collapsed, setCollapsed] = useState(false)
+  // A native modal <dialog> gives focus trapping, Esc to close and focus return for free.
+  const drawer = useRef<HTMLDialogElement>(null)
+  const closeDrawer = () => drawer.current?.close()
 
   const handleLogout = async () => {
     await logout()
@@ -27,39 +25,41 @@ export function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-black text-white">
-      <header className="border-b border-white/10">
-        <nav className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
-          <Logo />
-          <div className="flex items-center gap-6 overflow-x-auto">
-            {LINKS.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                end={link.to === '/app'}
-                className={({ isActive }) =>
-                  `text-sm font-medium whitespace-nowrap ${isActive ? 'text-white' : 'text-zinc-400 hover:text-white'}`
-                }
-              >
-                {link.label}
-              </NavLink>
-            ))}
-          </div>
-          <div className="flex shrink-0 items-center gap-4">
-            <span className="hidden text-sm text-muted md:inline">{user?.name}</span>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="text-sm font-medium text-zinc-300 hover:text-white"
-            >
-              Log out
-            </button>
-          </div>
-        </nav>
-      </header>
-      <main className="mx-auto max-w-5xl px-6 py-10">
-        <Outlet />
-      </main>
+    <div className="flex min-h-screen bg-bg text-white">
+      <aside
+        className={`sticky top-0 hidden h-screen shrink-0 border-r border-border bg-surface motion-safe:transition-[width] lg:block ${
+          collapsed ? 'w-18' : 'w-64'
+        }`}
+      >
+        <Sidebar collapsed={collapsed} onLogout={handleLogout} />
+      </aside>
+
+      <dialog
+        ref={drawer}
+        aria-label="Menu"
+        onClick={(e) => e.target === e.currentTarget && closeDrawer()}
+        className="drawer fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 border-r border-border bg-surface text-white backdrop:bg-black/70"
+      >
+        <button
+          type="button"
+          onClick={closeDrawer}
+          aria-label="Close menu"
+          className="absolute top-4 right-3 rounded-lg p-2 text-muted hover:text-white"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <Sidebar onNavigate={closeDrawer} onLogout={handleLogout} />
+      </dialog>
+
+      <div className="min-w-0 flex-1">
+        <Topbar
+          onOpenMenu={() => drawer.current?.showModal()}
+          onToggleSidebar={() => setCollapsed((c) => !c)}
+        />
+        <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+          <Outlet />
+        </main>
+      </div>
     </div>
   )
 }

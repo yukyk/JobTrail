@@ -7,6 +7,7 @@
  */
 
 import { ALLOWED_TRANSITIONS, APPLICATION_STATUSES, type ApplicationStatus } from '../lib/applicationStatus'
+import { DEMO_USER_ID, seedDemoApplications, seedDemoSavedSearches } from './demoSeed'
 
 interface MockUser {
   id: string
@@ -86,7 +87,8 @@ interface MockDb {
   idempotencyKeys: Record<string, string>
 }
 
-const STORAGE_KEY = '__jobtrail_mock_backend__'
+// Bump the suffix when the seed changes, so an already-open tab picks up the new data.
+const STORAGE_KEY = '__jobtrail_mock_backend__v2'
 
 const SEED_JOBS: [string, string, string, boolean, string][] = [
   ['Frontend Engineer', 'Nimbus Labs', 'Bengaluru, India', false, 'adzuna'],
@@ -124,7 +126,7 @@ function seedJobs(): MockJob[] {
 function seedUsers(): MockUser[] {
   return [
     {
-      id: crypto.randomUUID(),
+      id: DEMO_USER_ID,
       name: 'Demo User',
       email: 'demo@jobtrail.dev',
       password: 'Demo1234',
@@ -146,9 +148,9 @@ function load(): MockDb {
     users: seedUsers(),
     session: null,
     jobs: seedJobs(),
-    savedSearches: [],
+    savedSearches: seedDemoSavedSearches(),
     matches: [],
-    applications: [],
+    applications: seedDemoApplications(),
     idempotencyKeys: {},
   }
 }

@@ -1,50 +1,150 @@
 import { Link } from 'react-router-dom'
-import { useGetApplicationsSummaryQuery } from '../api/appApi'
-import { APPLICATION_STATUSES } from '../lib/applicationStatus'
+import { ALL_APPLICATIONS, useListApplicationsQuery } from '../api/appApi'
+import { Card } from '../components/ui/Card'
+import { CompanyAvatar } from '../components/ui/CompanyAvatar'
+import { EmptyState } from '../components/ui/EmptyState'
+import { PageHeader } from '../components/ui/PageHeader'
+import { Skeleton } from '../components/ui/Skeleton'
+import { StatusBadge } from '../components/ui/StatusBadge'
+import { funnel, kpis, recentActivity, upcomingFollowUps } from '../lib/analytics'
+
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
 export function DashboardPage() {
-  const { data: summary, isLoading, isError } = useGetApplicationsSummaryQuery()
+  const { data, isLoading, isError, refetch } = useListApplicationsQuery(ALL_APPLICATIONS)
+  const apps = data?.data ?? []
 
   return (
     <div>
-      <h1 className="font-display mb-6 text-2xl font-semibold">Dashboard</h1>
+      <PageHeader title="Dashboard" subtitle="How your job search is going." />
 
-      {isLoading && <p className="text-muted">Loading…</p>}
-      {isError && <p className="text-accent-text">Could not load your summary.</p>}
-
-      {summary && (
-        <div className="mb-10 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {APPLICATION_STATUSES.map((status) => (
-            <div
-              key={status}
-              className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-center"
-            >
-              <div className="font-display text-2xl font-bold text-accent">{summary[status]}</div>
-              <div className="text-xs text-muted capitalize">{status}</div>
-            </div>
+      {isLoading && (
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" role="status" aria-label="Loading">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-28" />
           ))}
         </div>
       )}
 
-      <div className="flex flex-wrap gap-4">
-        <Link
-          to="/app/jobs"
-          className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm hover:bg-white/10"
-        >
-          Search jobs
-        </Link>
-        <Link
-          to="/app/pipeline"
-          className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm hover:bg-white/10"
-        >
-          View pipeline
-        </Link>
-        <Link
-          to="/app/saved-searches"
-          className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm hover:bg-white/10"
-        >
-          Saved searches
-        </Link>
+      {isError && (
+        <EmptyState
+          title="Could not load your dashboard"
+          message="Check your connection and try again."
+          action={
+            <button type="button" onClick={refetch} className="text-sm text-accent-text underline">
+              Retry
+            </button>
+          }
+        />
+      )}
+
+      {data && apps.length === 0 && (
+        <EmptyState
+          title="Nothing tracked yet"
+          message="Save a job to your pipeline and your numbers will show up here."
+          action={
+            <Link to="/app/jobs" className="text-sm text-accent-text underline">
+              Search jobs
+            </Link>
+          }
+        />
+      )}
+
+      {apps.length > 0 && <DashboardContent apps={apps} />}
+    </div>
+  )
+}
+
+function DashboardContent({ apps }: { apps: Parameters<typeof kpis>[0] }) {
+  const stages = funnel(apps)
+  const followUps = upcomingFollowUps(apps)
+  const top = Math.max(stages[0].count, 1)
+
+  return (
+    <div className="space-y-4">
+      <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {kpis(apps).map((kpi) => (
+          <div key={kpi.label} className="rounded-xl border border-border bg-surface p-5">
+            <dt className="text-xs font-medium text-muted">{kpi.label}</dt>
+            <dd className="font-display mt-2 text-3xl font-bold">
+              {kpi.value}
+              {kpi.unit}
+            </dd>
+            <dd className="mt-1 text-xs text-muted">
+              {kpi.delta > 0 ? '▲ +' : kpi.delta < 0 ? '▼ ' : ''}
+              {kpi.delta === 0 ? 'No change' : `${kpi.delta}${kpi.unit && ' pts'}`} vs 30 days ago
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <Card title="Pipeline funnel">
+        <ul className="space-y-3">
+          {stages.map(({ stage, count }, i) => (
+            <li key={stage} className="grid grid-cols-[6rem_1fr_5rem] items-center gap-3 text-sm">
+              <span className="text-zinc-300 capitalize">{stage}</span>
+              <span className="h-5 rounded bg-surface-2" aria-hidden="true">
+                <span className="block h-full rounded bg-accent" style={{ width: `${(count / top) * 100}%` }} />
+              </span>
+              <span className="text-right tabular-nums">
+                {count}
+                {i > 0 && stages[i - 1].count > 0 && (
+                  <span className="ml-2 text-xs text-muted">
+                    {Math.round((count / stages[i - 1].count) * 100)}%
+                  </span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-xs text-muted">Percentages show conversion from the stage above.</p>
+      </Card>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Upcoming follow-ups">
+          {followUps.length === 0 && <p className="text-sm text-muted">No follow-ups scheduled.</p>}
+          <ul className="divide-y divide-border">
+            {followUps.map((app) => {
+              const overdue = Date.parse(app.followUpAt!) < Date.now()
+              return (
+                <li key={app.id}>
+                  <Link
+                    to={`/app/applications/${app.id}`}
+                    className="flex items-center gap-3 py-3 hover:bg-white/5"
+                  >
+                    <CompanyAvatar name={app.company} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{app.title}</span>
+                      <span className="block truncate text-xs text-muted">{app.company}</span>
+                    </span>
+                    <span className="flex flex-col items-end gap-1">
+                      <StatusBadge status={app.status} />
+                      <span className={`text-xs ${overdue ? 'text-accent-text' : 'text-muted'}`}>
+                        {overdue ? 'Overdue · ' : ''}
+                        {formatDate(app.followUpAt!)}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
+
+        <Card title="Recent activity">
+          <ol className="space-y-4 border-l border-border pl-4">
+            {recentActivity(apps).map((item) => (
+              <li key={`${item.applicationId}-${item.at}-${item.text}`} className="text-sm">
+                <Link to={`/app/applications/${item.applicationId}`} className="font-medium hover:text-accent-text">
+                  {item.company}
+                </Link>
+                <p className="text-muted">{item.text}</p>
+                <p className="text-xs text-muted">{formatDate(item.at)}</p>
+              </li>
+            ))}
+          </ol>
+        </Card>
       </div>
     </div>
   )

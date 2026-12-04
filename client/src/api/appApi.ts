@@ -17,9 +17,13 @@ interface CursorPage<T> {
   nextCursor: string | null
 }
 
+/** One page big enough for a personal pipeline; shared so every view reuses one cache entry. */
+export const ALL_APPLICATIONS = { limit: 100 }
+
 export const appApi = createApi({
   reducerPath: 'appApi',
   baseQuery: baseQueryWithReauth,
+  tagTypes: ['Applications', 'SavedSearches', 'Matches'],
   endpoints: (builder) => ({
     searchJobs: builder.query<CursorPage<Job>, JobsSearchParams>({
       query: (params) => ({ url: '/jobs/search', params }),
@@ -30,46 +34,59 @@ export const appApi = createApi({
 
     listSavedSearches: builder.query<SavedSearch[], void>({
       query: () => '/saved-searches',
+      providesTags: ['SavedSearches'],
     }),
     createSavedSearch: builder.mutation<SavedSearch, SavedSearchInput>({
       query: (body) => ({ url: '/saved-searches', method: 'POST', body }),
+      invalidatesTags: ['SavedSearches', 'Matches'],
     }),
     updateSavedSearch: builder.mutation<SavedSearch, { id: string; patch: Partial<SavedSearchInput> }>({
       query: ({ id, patch }) => ({ url: `/saved-searches/${id}`, method: 'PATCH', body: patch }),
+      invalidatesTags: ['SavedSearches', 'Matches'],
     }),
     deleteSavedSearch: builder.mutation<void, string>({
       query: (id) => ({ url: `/saved-searches/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['SavedSearches', 'Matches'],
     }),
     listMatches: builder.query<CursorPage<SearchMatch>, string>({
       query: (savedSearchId) => `/saved-searches/${savedSearchId}/matches`,
+      providesTags: ['Matches'],
     }),
     markMatchesSeen: builder.mutation<void, string>({
       query: (savedSearchId) => ({
         url: `/saved-searches/${savedSearchId}/matches/seen`,
         method: 'POST',
       }),
+      invalidatesTags: ['Matches'],
     }),
 
     getApplicationsSummary: builder.query<ApplicationSummary, void>({
       query: () => '/applications/summary',
+      providesTags: ['Applications'],
     }),
-    listApplications: builder.query<CursorPage<Application>, { status?: string } | void>({
+    listApplications: builder.query<CursorPage<Application>, { status?: string; limit?: number } | void>({
       query: (params) => ({ url: '/applications', params: params ?? undefined }),
+      providesTags: ['Applications'],
     }),
     createApplication: builder.mutation<Application, CreateApplicationRequest>({
       query: (body) => ({ url: '/applications', method: 'POST', body }),
+      invalidatesTags: ['Applications'],
     }),
     getApplication: builder.query<Application, string>({
       query: (id) => `/applications/${id}`,
+      providesTags: ['Applications'],
     }),
     updateApplication: builder.mutation<Application, { id: string; patch: UpdateApplicationRequest }>({
       query: ({ id, patch }) => ({ url: `/applications/${id}`, method: 'PATCH', body: patch }),
+      invalidatesTags: ['Applications'],
     }),
     deleteApplication: builder.mutation<void, string>({
       query: (id) => ({ url: `/applications/${id}`, method: 'DELETE' }),
+      invalidatesTags: ['Applications'],
     }),
     addApplicationNote: builder.mutation<Application, { id: string; text: string }>({
       query: ({ id, text }) => ({ url: `/applications/${id}/notes`, method: 'POST', body: { text } }),
+      invalidatesTags: ['Applications'],
     }),
   }),
 })

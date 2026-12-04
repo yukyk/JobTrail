@@ -22,6 +22,18 @@
   /* zinc-400 is the darkest gray that still clears 4.5:1 contrast on black (AA for
      normal text) — zinc-500/600, used in the original reference, do not. */
   --color-muted: var(--color-zinc-400);
+  --color-surface-2: var(--color-zinc-900);
+  --color-chart-grid: rgba(255, 255, 255, 0.08);
+
+  /* Pipeline status colours, in fixed order; validated for colour-blind separation on the
+     dark surface. Always paired with a text label. */
+  --color-status-saved: #3987e5;
+  --color-status-applied: #c98500;
+  --color-status-assessment: #9085e9;
+  --color-status-interview: #d95926;
+  --color-status-offer: #199e70;
+  --color-status-rejected: #e66767;
+  --color-status-withdrawn: #8b8b93;
 
   --font-display: 'Manrope', sans-serif;
   --font-sans: 'Inter', sans-serif;
@@ -49,6 +61,19 @@
     outline: 2px solid var(--color-accent-text);
     outline-offset: 2px;
     border-radius: 2px;
+  }
+}
+
+/* Mobile navigation drawer */
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drawer[open] {
+    animation: drawer-in 0.25s ease-out;
   }
 }
 
