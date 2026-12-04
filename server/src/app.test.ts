@@ -13,6 +13,14 @@ const appWith = (redis: () => Promise<unknown>) =>
     logger: createLogger('silent'),
     allowedOrigins: ['http://localhost:5173'],
     checks: { mongo: up, redis },
+    auth: {
+      jwtSecret: 'unused-in-these-tests',
+      accessTtl: '15m',
+      refreshTtlDays: 7,
+      secureCookies: false,
+      clientOrigin: 'http://localhost:5173',
+      sendMail: async () => {},
+    },
   })
 
 test('health is 200 when Mongo and Redis respond', async () => {

@@ -25,14 +25,31 @@ const rawBaseQuery = fetchBaseQuery({
  */
 let refreshPromise: Promise<string | null> | null = null
 
-async function performRefresh(
-  api: Parameters<BaseQueryFn>[1],
-  extraOptions: Parameters<BaseQueryFn>[2],
-): Promise<string | null> {
-  const result = await rawBaseQuery({ url: '/auth/refresh', method: 'POST' }, api, extraOptions)
-  if (result.error) return null
-  const parsed = refreshResponseSchema.safeParse(result.data)
-  return parsed.success ? parsed.data.accessToken : null
+async function requestRefresh(): Promise<string | null> {
+  try {
+    const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+    if (!response.ok) return null
+    const parsed = refreshResponseSchema.safeParse(await response.json())
+    return parsed.success ? parsed.data.accessToken : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The only way the app refreshes. The server treats a reused refresh token as theft, so
+ * calls must never overlap: one shared promise within a tab, and a Web Lock across tabs.
+ */
+export function refreshSession(): Promise<string | null> {
+  refreshPromise ??= (
+    navigator.locks ? navigator.locks.request('auth-refresh', requestRefresh) : requestRefresh()
+  ).finally(() => {
+    refreshPromise = null
+  })
+  return refreshPromise
 }
 
 export const baseQueryWithReauth: BaseQueryFn<
@@ -47,10 +64,7 @@ export const baseQueryWithReauth: BaseQueryFn<
   const url = typeof args === 'string' ? args : args.url
 
   if (result.error?.status === 401 && !url.startsWith('/auth/')) {
-    refreshPromise ??= performRefresh(api, extraOptions).finally(() => {
-      refreshPromise = null
-    })
-    const newAccessToken = await refreshPromise
+    const newAccessToken = await refreshSession()
 
     if (newAccessToken) {
       api.dispatch(setCredentials({ accessToken: newAccessToken }))

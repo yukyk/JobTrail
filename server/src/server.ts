@@ -1,6 +1,7 @@
 import { createApp } from './app.js'
 import { loadEnv } from './config/env.js'
 import { createLogger } from './config/logger.js'
+import { createMailer } from './config/mailer.js'
 import { closeMongo, connectMongo, pingMongo } from './config/mongo.js'
 import { createRedis } from './config/redis.js'
 
@@ -11,10 +12,22 @@ const logger = createLogger(env.LOG_LEVEL)
 await connectMongo(env.MONGODB_URI)
 const redis = createRedis(env.REDIS_URL, logger)
 
+const allowedOrigins = env.CLIENT_ORIGIN.split(',').map((origin) => origin.trim())
+
 const app = createApp({
   logger,
-  allowedOrigins: env.CLIENT_ORIGIN.split(',').map((origin) => origin.trim()),
+  allowedOrigins,
   checks: { mongo: pingMongo, redis: () => redis.ping() },
+  auth: {
+    jwtSecret: env.JWT_ACCESS_SECRET,
+    accessTtl: env.JWT_ACCESS_TTL,
+    refreshTtlDays: env.REFRESH_TTL_DAYS,
+    cookieDomain: env.COOKIE_DOMAIN,
+    secureCookies: env.NODE_ENV === 'production',
+    // Email links point at the first allowed origin.
+    clientOrigin: allowedOrigins[0],
+    sendMail: createMailer(env, logger),
+  },
 })
 
 const server = app.listen(env.PORT, (error) => {

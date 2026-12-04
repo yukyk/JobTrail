@@ -47,6 +47,8 @@ jobs:
       MONGODB_URI: mongodb://127.0.0.1:27017/jobtrail
       REDIS_URL: redis://127.0.0.1:6379
       CLIENT_ORIGIN: http://localhost:5173
+      # A throwaway value for CI only, not a real secret.
+      JWT_ACCESS_SECRET: ci-only-secret-ci-only-secret-ci-only
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

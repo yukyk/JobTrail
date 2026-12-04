@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useAppDispatch } from './hooks'
-import { useLazyGetMeQuery, useRefreshMutation } from '../api/authApi'
+import { useLazyGetMeQuery } from '../api/authApi'
+import { refreshSession } from '../api/baseApi'
 import { clearCredentials, setCredentials, setStatus, setUser } from '../features/auth/authSlice'
 
 /**
@@ -10,7 +11,6 @@ import { clearCredentials, setCredentials, setStatus, setUser } from '../feature
  */
 export function useAuthBootstrap() {
   const dispatch = useAppDispatch()
-  const [refresh] = useRefreshMutation()
   const [getMe] = useLazyGetMeQuery()
 
   useEffect(() => {
@@ -19,8 +19,12 @@ export function useAuthBootstrap() {
     async function bootstrap() {
       dispatch(setStatus('loading'))
       try {
-        const { accessToken } = await refresh().unwrap()
+        const accessToken = await refreshSession()
         if (!isMounted) return
+        if (!accessToken) {
+          dispatch(clearCredentials())
+          return
+        }
         dispatch(setCredentials({ accessToken }))
         const me = await getMe().unwrap()
         if (isMounted) dispatch(setUser(me))

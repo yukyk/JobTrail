@@ -30,6 +30,10 @@ A running log of non-obvious decisions and why they were made, added per phase (
 | 22 | The first-use tour is a small custom component driven by `data-tour` attributes | Four steps do not justify a dependency, and the code is easy to explain | `react-joyride` |
 | 23 | The Express app is built by `createApp(dependencies)`; only `server.ts` connects to Mongo and Redis | Tests run the real routes with fake pings, with no services needed | Importing connection singletons inside routes |
 | 24 | Env files are loaded with Node's `--env-file` flag and validated with Zod | One dependency less, and bad config fails at startup | `dotenv` |
+| 25 | Passwords use `bcryptjs`; refresh, verify and reset tokens are random and stored only as SHA-256 | Passwords need a slow hash; 256-bit random tokens do not, and a leaked database yields nothing usable | Native `bcrypt`; storing raw tokens |
+| 26 | Refresh rotation creates the new token, then atomically claims the old one; any reuse revokes the family | Two requests can never both spend one token | A read followed by a write |
+| 27 | The client refreshes through one function with a shared promise and a Web Lock | Strict mode or two tabs would otherwise look like token theft | A server-side grace period, which weakens reuse detection |
+| 28 | Auth tests use a real `jobtrail_test` database, and Zod string types block operator injection | Real index behaviour; `express-mongo-sanitize` does not support Express 5 | `mongodb-memory-server` |
 
 ## Backend layout
 

@@ -5,7 +5,6 @@ import type {
   LoginRequest,
   LoginResponse,
   Me,
-  RefreshResponse,
   RegisterRequest,
   ResendVerificationRequest,
   ResetPasswordRequest,
@@ -42,12 +41,6 @@ export const authApi = createApi({
     login: builder.mutation<LoginResponse, LoginRequest>({
       query: (body) => ({ url: '/auth/login', method: 'POST', body }),
     }),
-    // Also called imperatively from AuthBootstrap on app load. baseQueryWithReauth
-    // separately calls POST /auth/refresh directly (not through this endpoint) when
-    // retrying a 401 — hooks can't be used from inside a base query function.
-    refresh: builder.mutation<RefreshResponse, void>({
-      query: () => ({ url: '/auth/refresh', method: 'POST' }),
-    }),
     logout: builder.mutation<void, void>({
       query: () => ({ url: '/auth/logout', method: 'POST' }),
     }),
@@ -68,7 +61,6 @@ export const {
   useVerifyEmailMutation,
   useResendVerificationMutation,
   useLoginMutation,
-  useRefreshMutation,
   useLogoutMutation,
   useForgotPasswordMutation,
   useResetPasswordMutation,
