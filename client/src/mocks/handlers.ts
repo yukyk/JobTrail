@@ -30,7 +30,9 @@ function paginate<T extends { id: string }>(items: T[], cursor: string | null, l
   }
   const data = items.slice(startIndex, startIndex + limit)
   const nextCursor =
-    startIndex + limit < items.length ? btoa(JSON.stringify({ id: data[data.length - 1].id })) : null
+    startIndex + limit < items.length
+      ? btoa(JSON.stringify({ id: data[data.length - 1].id }))
+      : null
   return { data, nextCursor }
 }
 
@@ -228,7 +230,10 @@ export const handlers: HttpHandler[] = [
   http.get(`${API_URL}/saved-searches/:id/matches`, ({ request, params }) => {
     const user = authenticate(request)
     if (!user) return unauthorized()
-    return HttpResponse.json({ data: db.listMatches(params.id as string, user.id), nextCursor: null })
+    return HttpResponse.json({
+      data: db.listMatches(params.id as string, user.id),
+      nextCursor: null,
+    })
   }),
 
   http.post(`${API_URL}/saved-searches/:id/matches/seen`, ({ request, params }) => {

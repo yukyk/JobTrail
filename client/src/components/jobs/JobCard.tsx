@@ -13,7 +13,10 @@ export function JobCard({ job, tourTarget }: { job: Job; tourTarget?: boolean })
       <div className="flex flex-wrap items-start gap-3">
         <CompanyAvatar name={job.company} />
         <div className="min-w-0 flex-1">
-          <Link to={`/app/jobs/${job.id}`} className="font-display font-semibold hover:text-accent-text">
+          <Link
+            to={`/app/jobs/${job.id}`}
+            className="font-display font-semibold hover:text-accent-text"
+          >
             {job.title}
           </Link>
           <p className="text-sm text-zinc-300">{job.company}</p>

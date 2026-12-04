@@ -27,9 +27,11 @@ const EMPTY_VALUES: SavedSearchInput = {
 }
 
 function MatchesList({ savedSearchId }: { savedSearchId: string }) {
-  const { data } = useListMatchesQuery(savedSearchId)
+  const { data, isLoading, isError } = useListMatchesQuery(savedSearchId)
   const [markSeen] = useMarkMatchesSeenMutation()
   const matches = data?.data ?? []
+  if (isLoading) return <Skeleton className="mt-3 h-8" />
+  if (isError) return <p className="mt-3 text-xs text-accent-text">Could not load matches.</p>
   if (matches.length === 0) return <p className="text-xs text-muted">No matches yet.</p>
 
   const unseenCount = matches.filter((m) => !m.seen).length
@@ -45,7 +47,10 @@ function MatchesList({ savedSearchId }: { savedSearchId: string }) {
         </button>
       )}
       {matches.map((match) => (
-        <div key={match.id} className="flex items-center gap-2 rounded-lg border border-border bg-bg p-2 text-xs">
+        <div
+          key={match.id}
+          className="flex items-center gap-2 rounded-lg border border-border bg-bg p-2 text-xs"
+        >
           {!match.seen && (
             <span className="rounded-full bg-accent px-2 py-0.5 font-semibold text-black">New</span>
           )}
@@ -59,7 +64,7 @@ function MatchesList({ savedSearchId }: { savedSearchId: string }) {
 }
 
 export function SavedSearchesPage() {
-  const { data: savedSearches, isLoading, isError } = useListSavedSearchesQuery()
+  const { data: savedSearches, isLoading, isError, refetch } = useListSavedSearchesQuery()
   const [createSavedSearch] = useCreateSavedSearchMutation()
   const [updateSavedSearch] = useUpdateSavedSearchMutation()
   const [deleteSavedSearch] = useDeleteSavedSearchMutation()
@@ -70,7 +75,10 @@ export function SavedSearchesPage() {
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<SavedSearchInput>({ resolver: zodResolver(savedSearchInputSchema), defaultValues: EMPTY_VALUES })
+  } = useForm<SavedSearchInput>({
+    resolver: zodResolver(savedSearchInputSchema),
+    defaultValues: EMPTY_VALUES,
+  })
 
   const onSubmit = async (values: SavedSearchInput) => {
     if (editingId) {
@@ -96,28 +104,46 @@ export function SavedSearchesPage() {
       <PageHeader title="Saved searches" subtitle="Keep a search and review its new matches." />
 
       <Card title={editingId ? 'Edit search' : 'New search'} className="mb-6">
-      <form onSubmit={handleSubmit(onSubmit)} className="grid gap-x-4 sm:grid-cols-2" noValidate>
-        <TextField label="Name" id="name" error={errors.name?.message} {...register('name')} />
-        <TextField label="Keywords" id="query" error={errors.query?.message} {...register('query')} />
-        <TextField label="Location" id="location" {...register('location')} />
-        <div className="flex items-center gap-4">
-          <label className="flex items-center gap-2 text-sm text-zinc-300">
-            <input type="checkbox" {...register('remoteOnly')} /> Remote only
-          </label>
-          <label className="flex items-center gap-2 text-sm text-zinc-300">
-            <input type="checkbox" {...register('notifyEmail')} /> Notify by email
-          </label>
-        </div>
-        <Button type="submit" fullWidth={false} className="sm:col-span-2">
-          {editingId ? 'Save changes' : 'Create saved search'}
-        </Button>
-      </form>
+        <form onSubmit={handleSubmit(onSubmit)} className="grid gap-x-4 sm:grid-cols-2" noValidate>
+          <TextField label="Name" id="name" error={errors.name?.message} {...register('name')} />
+          <TextField
+            label="Keywords"
+            id="query"
+            error={errors.query?.message}
+            {...register('query')}
+          />
+          <TextField label="Location" id="location" {...register('location')} />
+          <div className="flex items-center gap-4">
+            <label className="flex items-center gap-2 text-sm text-zinc-300">
+              <input type="checkbox" {...register('remoteOnly')} /> Remote only
+            </label>
+            <label className="flex items-center gap-2 text-sm text-zinc-300">
+              <input type="checkbox" {...register('notifyEmail')} /> Notify by email
+            </label>
+          </div>
+          <Button type="submit" fullWidth={false} className="sm:col-span-2">
+            {editingId ? 'Save changes' : 'Create saved search'}
+          </Button>
+        </form>
       </Card>
 
       {isLoading && <Skeleton className="h-32" />}
-      {isError && <p className="text-accent-text">Could not load saved searches.</p>}
+      {isError && (
+        <EmptyState
+          title="Could not load saved searches"
+          message="Check your connection and try again."
+          action={
+            <button type="button" onClick={refetch} className="text-sm text-accent-text underline">
+              Retry
+            </button>
+          }
+        />
+      )}
       {savedSearches?.length === 0 && (
-        <EmptyState title="No saved searches yet" message="Create one above to start collecting matches." />
+        <EmptyState
+          title="No saved searches yet"
+          message="Create one above to start collecting matches."
+        />
       )}
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -131,7 +157,11 @@ export function SavedSearchesPage() {
                 </p>
               </div>
               <div className="flex gap-3 text-xs">
-                <button type="button" onClick={() => onEdit(search)} className="text-zinc-400 hover:text-white">
+                <button
+                  type="button"
+                  onClick={() => onEdit(search)}
+                  className="text-zinc-400 hover:text-white"
+                >
                   Edit
                 </button>
                 <button

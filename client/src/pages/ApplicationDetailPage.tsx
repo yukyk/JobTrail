@@ -52,7 +52,10 @@ export function ApplicationDetailPage() {
 
   return (
     <div className="space-y-4">
-      <Link to="/app/pipeline" className="inline-flex items-center gap-1 text-sm text-muted hover:text-white">
+      <Link
+        to="/app/pipeline"
+        className="inline-flex items-center gap-1 text-sm text-muted hover:text-white"
+      >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to pipeline
       </Link>
 
@@ -86,7 +89,9 @@ export function ApplicationDetailPage() {
 
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_20rem]">
         <Card title="Notes">
-          {application.notes.length === 0 && <p className="mb-4 text-sm text-muted">No notes yet.</p>}
+          {application.notes.length === 0 && (
+            <p className="mb-4 text-sm text-muted">No notes yet.</p>
+          )}
           <ul className="mb-4 space-y-2">
             {application.notes.map((note) => (
               <li key={note.at} className="rounded-lg border border-border bg-bg p-3 text-sm">
@@ -96,7 +101,12 @@ export function ApplicationDetailPage() {
             ))}
           </ul>
           <form onSubmit={handleSubmit(onAddNote)} noValidate>
-            <TextField label="Add a note" id="note" error={errors.text?.message} {...register('text')} />
+            <TextField
+              label="Add a note"
+              id="note"
+              error={errors.text?.message}
+              {...register('text')}
+            />
             <Button type="submit" fullWidth={false} isLoading={isAddingNote}>
               Add note
             </Button>

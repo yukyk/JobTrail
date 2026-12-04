@@ -91,7 +91,11 @@ export function Tour({ onClose }: { onClose: () => void }) {
         </h2>
         <p className="mt-2 text-sm text-zinc-300">{step.text}</p>
         <div className="mt-4 flex items-center gap-2">
-          <button type="button" onClick={onClose} className="mr-auto text-sm text-muted hover:text-white">
+          <button
+            type="button"
+            onClick={onClose}
+            className="mr-auto text-sm text-muted hover:text-white"
+          >
             Skip tour
           </button>
           {index > 0 && (

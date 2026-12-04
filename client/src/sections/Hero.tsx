@@ -46,8 +46,8 @@ export function Hero() {
           className="animate-fade-up mx-auto mb-12 max-w-2xl text-xl leading-relaxed text-zinc-400 md:text-2xl"
           style={{ animationDelay: '0.3s' }}
         >
-          JobTrail pulls openings from public job APIs, de-dupes them, and moves every
-          application through a clear pipeline — saved, applied, interview, offer.
+          JobTrail pulls openings from public job APIs, de-dupes them, and moves every application
+          through a clear pipeline — saved, applied, interview, offer.
         </p>
 
         <div

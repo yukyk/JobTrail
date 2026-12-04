@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import { ALL_APPLICATIONS, useListApplicationsQuery } from '../api/appApi'
 import { Card } from '../components/ui/Card'
@@ -7,6 +8,10 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { Skeleton } from '../components/ui/Skeleton'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { funnel, kpis, recentActivity, upcomingFollowUps } from '../lib/analytics'
+
+// Loaded on demand so Recharts stays out of the main bundle.
+const AppliedChart = lazy(() => import('../components/charts/AppliedChart'))
+const StatusDonut = lazy(() => import('../components/charts/StatusDonut'))
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
@@ -79,13 +84,29 @@ function DashboardContent({ apps }: { apps: Parameters<typeof kpis>[0] }) {
         ))}
       </dl>
 
+      <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+        <Card title="Applications over time">
+          <Suspense fallback={<Skeleton className="h-60" />}>
+            <AppliedChart applications={apps} />
+          </Suspense>
+        </Card>
+        <Card title="Status breakdown">
+          <Suspense fallback={<Skeleton className="h-48" />}>
+            <StatusDonut applications={apps} />
+          </Suspense>
+        </Card>
+      </div>
+
       <Card title="Pipeline funnel">
         <ul className="space-y-3">
           {stages.map(({ stage, count }, i) => (
             <li key={stage} className="grid grid-cols-[6rem_1fr_5rem] items-center gap-3 text-sm">
               <span className="text-zinc-300 capitalize">{stage}</span>
               <span className="h-5 rounded bg-surface-2" aria-hidden="true">
-                <span className="block h-full rounded bg-accent" style={{ width: `${(count / top) * 100}%` }} />
+                <span
+                  className="block h-full rounded bg-accent"
+                  style={{ width: `${(count / top) * 100}%` }}
+                />
               </span>
               <span className="text-right tabular-nums">
                 {count}
@@ -136,7 +157,10 @@ function DashboardContent({ apps }: { apps: Parameters<typeof kpis>[0] }) {
           <ol className="space-y-4 border-l border-border pl-4">
             {recentActivity(apps).map((item) => (
               <li key={`${item.applicationId}-${item.at}-${item.text}`} className="text-sm">
-                <Link to={`/app/applications/${item.applicationId}`} className="font-medium hover:text-accent-text">
+                <Link
+                  to={`/app/applications/${item.applicationId}`}
+                  className="font-medium hover:text-accent-text"
+                >
                   {item.company}
                 </Link>
                 <p className="text-muted">{item.text}</p>

@@ -65,9 +65,7 @@ export function RegisterPage() {
       >
         {import.meta.env.VITE_USE_MOCKS === 'true' && devVerifyToken && (
           <div className="rounded-lg border border-dashed border-white/15 bg-white/[0.02] p-4 text-sm">
-            <p className="mb-2 font-semibold text-accent-text">
-              Dev mode — no real email is sent
-            </p>
+            <p className="mb-2 font-semibold text-accent-text">Dev mode — no real email is sent</p>
             <Link to={`/verify-email?token=${devVerifyToken}`} className="underline">
               Verify my email now
             </Link>

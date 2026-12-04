@@ -14,8 +14,8 @@ export function Sources() {
             Pulled from <span className="text-accent">real job sources</span>
           </h2>
           <p className="text-muted">
-            JobTrail aggregates listings from a few public job APIs and links back to the
-            original posting on every result, as their terms require.
+            JobTrail aggregates listings from a few public job APIs and links back to the original
+            posting on every result, as their terms require.
           </p>
         </Reveal>
 

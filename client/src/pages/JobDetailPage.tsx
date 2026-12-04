@@ -13,7 +13,8 @@ export function JobDetailPage() {
   const { data: job, isLoading, isError } = useGetJobQuery(id!)
 
   if (isLoading) return <Skeleton className="h-64" />
-  if (isError || !job) return <EmptyState title="Job not found" message="It may no longer be listed." />
+  if (isError || !job)
+    return <EmptyState title="Job not found" message="It may no longer be listed." />
 
   const facts = [
     ['Location', job.location],
@@ -24,7 +25,10 @@ export function JobDetailPage() {
 
   return (
     <div>
-      <Link to="/app/jobs" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-white">
+      <Link
+        to="/app/jobs"
+        className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-white"
+      >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to search
       </Link>
       <div className="mb-6 flex items-center gap-3">
@@ -37,7 +41,9 @@ export function JobDetailPage() {
 
       <div className="grid items-start gap-4 lg:grid-cols-[1fr_18rem]">
         <Card title="About the role">
-          <p className="text-sm leading-relaxed whitespace-pre-line text-zinc-300">{job.description}</p>
+          <p className="text-sm leading-relaxed whitespace-pre-line text-zinc-300">
+            {job.description}
+          </p>
         </Card>
         <Card className="lg:sticky lg:top-20">
           <dl className="mb-5 space-y-3 text-sm">

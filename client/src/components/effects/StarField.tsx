@@ -31,11 +31,9 @@ export function StarField() {
     const observer = new IntersectionObserver(
       ([entry]) => {
         isVisible = entry.isIntersecting
-        container
-          .querySelectorAll<HTMLElement>('.stars-1, .stars-2')
-          .forEach((layer) => {
-            layer.style.animationPlayState = isVisible ? 'running' : 'paused'
-          })
+        container.querySelectorAll<HTMLElement>('.stars-1, .stars-2').forEach((layer) => {
+          layer.style.animationPlayState = isVisible ? 'running' : 'paused'
+        })
       },
       { threshold: 0 },
     )

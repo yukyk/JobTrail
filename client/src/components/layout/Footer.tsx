@@ -20,15 +20,12 @@ export function Footer() {
             <Logo size="lg" />
           </div>
           <p className="max-w-xs text-muted">
-            A job search and application tracker, built as an open-source portfolio
-            project.
+            A job search and application tracker, built as an open-source portfolio project.
           </p>
         </div>
 
         <div>
-          <h3 className="mb-4 text-xs font-bold tracking-widest text-accent uppercase">
-            Product
-          </h3>
+          <h3 className="mb-4 text-xs font-bold tracking-widest text-accent uppercase">Product</h3>
           <ul className="space-y-3 text-sm text-muted">
             {PRODUCT_LINKS.map((link) => (
               <li key={link.href}>
@@ -41,9 +38,7 @@ export function Footer() {
         </div>
 
         <div>
-          <h3 className="mb-4 text-xs font-bold tracking-widest text-accent uppercase">
-            Project
-          </h3>
+          <h3 className="mb-4 text-xs font-bold tracking-widest text-accent uppercase">Project</h3>
           <ul className="space-y-3 text-sm text-muted">
             <li>
               <a

@@ -67,7 +67,9 @@ export function Board({ applications }: { applications: Application[] }) {
               <div className={`h-1 rounded-t-xl ${STATUS_DOT[status]}`} aria-hidden="true" />
               <h2 className="flex items-center justify-between px-3 py-2 text-sm font-semibold capitalize">
                 {status}
-                <span className="rounded-full bg-surface-2 px-2 text-xs text-muted">{items.length}</span>
+                <span className="rounded-full bg-surface-2 px-2 text-xs text-muted">
+                  {items.length}
+                </span>
               </h2>
               <ul className="max-h-[65vh] space-y-2 overflow-y-auto px-2 pb-2">
                 {items.map((application) => (
@@ -82,7 +84,9 @@ export function Board({ applications }: { applications: Application[] }) {
 
       {closed.length > 0 && (
         <details className="rounded-xl border border-border bg-surface p-3">
-          <summary className="cursor-pointer text-sm font-semibold">Closed ({closed.length})</summary>
+          <summary className="cursor-pointer text-sm font-semibold">
+            Closed ({closed.length})
+          </summary>
           <ul className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {closed.map((application) => (
               <PipelineCard key={application.id} application={application} />

@@ -27,7 +27,8 @@ export function ApplicationTable({ applications }: { applications: Application[]
   })
 
   const rows = [...applications].sort(
-    (a, b) => sortValue(a, sort.key).localeCompare(sortValue(b, sort.key)) * (sort.ascending ? 1 : -1),
+    (a, b) =>
+      sortValue(a, sort.key).localeCompare(sortValue(b, sort.key)) * (sort.ascending ? 1 : -1),
   )
 
   return (
@@ -38,16 +39,22 @@ export function ApplicationTable({ applications }: { applications: Application[]
             {COLUMNS.map(([key, label]) => (
               <th
                 key={key}
-                aria-sort={sort.key === key ? (sort.ascending ? 'ascending' : 'descending') : undefined}
+                aria-sort={
+                  sort.key === key ? (sort.ascending ? 'ascending' : 'descending') : undefined
+                }
                 className="px-4 py-3 font-medium"
               >
                 <button
                   type="button"
-                  onClick={() => setSort({ key, ascending: sort.key === key ? !sort.ascending : true })}
+                  onClick={() =>
+                    setSort({ key, ascending: sort.key === key ? !sort.ascending : true })
+                  }
                   className="hover:text-white"
                 >
                   {label}
-                  {sort.key === key && <span aria-hidden="true">{sort.ascending ? ' ↑' : ' ↓'}</span>}
+                  {sort.key === key && (
+                    <span aria-hidden="true">{sort.ascending ? ' ↑' : ' ↓'}</span>
+                  )}
                 </button>
               </th>
             ))}
@@ -58,14 +65,19 @@ export function ApplicationTable({ applications }: { applications: Application[]
             <tr key={a.id} className="hover:bg-white/5">
               <td className="px-4 py-3">{a.company}</td>
               <td className="px-4 py-3">
-                <Link to={`/app/applications/${a.id}`} className="font-medium hover:text-accent-text">
+                <Link
+                  to={`/app/applications/${a.id}`}
+                  className="font-medium hover:text-accent-text"
+                >
                   {a.title}
                 </Link>
               </td>
               <td className="px-4 py-3">
                 <StatusBadge status={a.status} />
               </td>
-              <td className="px-4 py-3 text-muted">{a.appliedAt ? formatDate(a.appliedAt) : '—'}</td>
+              <td className="px-4 py-3 text-muted">
+                {a.appliedAt ? formatDate(a.appliedAt) : '—'}
+              </td>
               <td className="px-4 py-3 text-muted">{formatDate(a.updatedAt)}</td>
             </tr>
           ))}

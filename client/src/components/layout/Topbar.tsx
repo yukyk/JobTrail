@@ -19,7 +19,13 @@ export function Topbar({ onOpenMenu, onToggleSidebar, onStartTour }: TopbarProps
 
   return (
     <header className="sticky top-0 z-10 flex h-14 items-center gap-3 border-b border-border bg-bg/80 px-4 backdrop-blur sm:px-6">
-      <button type="button" onClick={onOpenMenu} aria-label="Open menu" data-tour="menu" className={`${iconButton} lg:hidden`}>
+      <button
+        type="button"
+        onClick={onOpenMenu}
+        aria-label="Open menu"
+        data-tour="menu"
+        className={`${iconButton} lg:hidden`}
+      >
         <Menu className="h-5 w-5" aria-hidden="true" />
       </button>
       <button

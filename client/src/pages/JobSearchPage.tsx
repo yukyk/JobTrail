@@ -63,7 +63,10 @@ export function JobSearchPage() {
 
   return (
     <div>
-      <PageHeader title="Job search" subtitle="Search listings and save the ones worth applying to." />
+      <PageHeader
+        title="Job search"
+        subtitle="Search listings and save the ones worth applying to."
+      />
 
       <form onSubmit={handleSubmit((values) => runSearch(values))} noValidate>
         <div
@@ -102,7 +105,8 @@ export function JobSearchPage() {
               }`}
             >
               <label className="flex items-center gap-2 text-sm text-zinc-300">
-                <input type="checkbox" className="accent-accent" {...register('remote')} /> Remote only
+                <input type="checkbox" className="accent-accent" {...register('remote')} /> Remote
+                only
               </label>
               <fieldset>
                 <legend className="mb-2 text-xs font-semibold text-muted uppercase">Sources</legend>
@@ -112,7 +116,12 @@ export function JobSearchPage() {
                       key={source}
                       className="cursor-pointer rounded-full border border-border px-3 py-1 text-xs text-zinc-300 capitalize has-checked:border-accent has-checked:bg-accent/10 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-accent-text"
                     >
-                      <input type="checkbox" value={source} className="sr-only" {...register('sources')} />
+                      <input
+                        type="checkbox"
+                        value={source}
+                        className="sr-only"
+                        {...register('sources')}
+                      />
                       {source}
                     </label>
                   ))}
@@ -125,7 +134,9 @@ export function JobSearchPage() {
           </div>
 
           <div aria-live="polite">
-            {isError && <p className="mb-3 text-sm text-accent-text">Search failed. Please try again.</p>}
+            {isError && (
+              <p className="mb-3 text-sm text-accent-text">Search failed. Please try again.</p>
+            )}
             {!loaded && !isError && (
               <div className="space-y-3" role="status" aria-label="Loading jobs">
                 {[0, 1, 2].map((i) => (
@@ -134,7 +145,10 @@ export function JobSearchPage() {
               </div>
             )}
             {loaded && results.length === 0 && (
-              <EmptyState title="No jobs matched" message="Try fewer keywords or remove a filter." />
+              <EmptyState
+                title="No jobs matched"
+                message="Try fewer keywords or remove a filter."
+              />
             )}
             {results.length > 0 && (
               <>

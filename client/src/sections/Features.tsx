@@ -29,8 +29,7 @@ export function Features() {
             What <span className="text-accent">JobTrail</span> actually does
           </h2>
           <p className="text-muted">
-            A small, focused set of features — nothing here is a placeholder for a future
-            upsell.
+            A small, focused set of features — nothing here is a placeholder for a future upsell.
           </p>
         </Reveal>
 

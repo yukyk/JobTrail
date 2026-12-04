@@ -6,8 +6,17 @@
  * HTTP endpoints below and reacts to the response.
  */
 
-import { ALLOWED_TRANSITIONS, APPLICATION_STATUSES, type ApplicationStatus } from '../lib/applicationStatus'
-import { DEMO_USER_ID, seedDemoApplications, seedDemoMatches, seedDemoSavedSearches } from './demoSeed'
+import {
+  ALLOWED_TRANSITIONS,
+  APPLICATION_STATUSES,
+  type ApplicationStatus,
+} from '../lib/applicationStatus'
+import {
+  DEMO_USER_ID,
+  seedDemoApplications,
+  seedDemoMatches,
+  seedDemoSavedSearches,
+} from './demoSeed'
 
 interface MockUser {
   id: string
@@ -296,7 +305,10 @@ export function createSavedSearch(
   db.savedSearches.push(savedSearch)
   // Seed a few matches now, simulating a daily run that already happened once
   // (the real cron is BullMQ, Phase B1/M5 — can't run in a browser).
-  const candidates = searchJobs({ q: input.query, remote: input.remoteOnly || undefined }).slice(0, 3)
+  const candidates = searchJobs({ q: input.query, remote: input.remoteOnly || undefined }).slice(
+    0,
+    3,
+  )
   for (const job of candidates) {
     db.matches.push({
       id: crypto.randomUUID(),
@@ -332,7 +344,10 @@ export function deleteSavedSearch(id: string, userId: string): boolean {
   return true
 }
 
-export function listMatches(savedSearchId: string, userId: string): (MockMatch & { job: MockJob })[] {
+export function listMatches(
+  savedSearchId: string,
+  userId: string,
+): (MockMatch & { job: MockJob })[] {
   return db.matches
     .filter((m) => m.savedSearchId === savedSearchId && m.userId === userId)
     .map((m) => ({ ...m, job: findJobById(m.jobId)! }))
@@ -428,7 +443,11 @@ export function deleteApplication(id: string, userId: string): boolean {
   return true
 }
 
-export function addApplicationNote(id: string, userId: string, text: string): MockApplication | null {
+export function addApplicationNote(
+  id: string,
+  userId: string,
+  text: string,
+): MockApplication | null {
   const application = findApplicationById(id, userId)
   if (!application) return null
   application.notes.push({ text, at: new Date().toISOString() })

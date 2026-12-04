@@ -40,7 +40,10 @@ export const appApi = createApi({
       query: (body) => ({ url: '/saved-searches', method: 'POST', body }),
       invalidatesTags: ['SavedSearches', 'Matches'],
     }),
-    updateSavedSearch: builder.mutation<SavedSearch, { id: string; patch: Partial<SavedSearchInput> }>({
+    updateSavedSearch: builder.mutation<
+      SavedSearch,
+      { id: string; patch: Partial<SavedSearchInput> }
+    >({
       query: ({ id, patch }) => ({ url: `/saved-searches/${id}`, method: 'PATCH', body: patch }),
       invalidatesTags: ['SavedSearches', 'Matches'],
     }),
@@ -64,7 +67,10 @@ export const appApi = createApi({
       query: () => '/applications/summary',
       providesTags: ['Applications'],
     }),
-    listApplications: builder.query<CursorPage<Application>, { status?: string; limit?: number } | void>({
+    listApplications: builder.query<
+      CursorPage<Application>,
+      { status?: string; limit?: number } | void
+    >({
       query: (params) => ({ url: '/applications', params: params ?? undefined }),
       providesTags: ['Applications'],
     }),
@@ -76,7 +82,10 @@ export const appApi = createApi({
       query: (id) => `/applications/${id}`,
       providesTags: ['Applications'],
     }),
-    updateApplication: builder.mutation<Application, { id: string; patch: UpdateApplicationRequest }>({
+    updateApplication: builder.mutation<
+      Application,
+      { id: string; patch: UpdateApplicationRequest }
+    >({
       query: ({ id, patch }) => ({ url: `/applications/${id}`, method: 'PATCH', body: patch }),
       invalidatesTags: ['Applications'],
     }),
@@ -85,7 +94,11 @@ export const appApi = createApi({
       invalidatesTags: ['Applications'],
     }),
     addApplicationNote: builder.mutation<Application, { id: string; text: string }>({
-      query: ({ id, text }) => ({ url: `/applications/${id}/notes`, method: 'POST', body: { text } }),
+      query: ({ id, text }) => ({
+        url: `/applications/${id}/notes`,
+        method: 'POST',
+        body: { text },
+      }),
       invalidatesTags: ['Applications'],
     }),
   }),

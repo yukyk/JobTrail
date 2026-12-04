@@ -30,9 +30,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
             {...inputProps}
           />
           {endAdornment && (
-            <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-              {endAdornment}
-            </div>
+            <div className="absolute inset-y-0 right-0 flex items-center pr-3">{endAdornment}</div>
           )}
         </div>
         {hint && !error && (

@@ -28,7 +28,9 @@ function snapshot(apps: Application[], at: number) {
     .filter((history) => history.length > 0)
   const current = histories.map((history) => history[history.length - 1].to)
   const applied = histories.filter((h) => furthestStage(h) >= 0).length
-  const interviewed = histories.filter((h) => furthestStage(h) >= STAGES.indexOf('interview')).length
+  const interviewed = histories.filter(
+    (h) => furthestStage(h) >= STAGES.indexOf('interview'),
+  ).length
   return {
     tracked: histories.length,
     active: current.filter((s) => !isClosed(s)).length,
@@ -42,7 +44,12 @@ export function kpis(apps: Application[], now = Date.now()) {
   const current = snapshot(apps, now)
   const previous = snapshot(apps, now - 30 * DAY)
   return [
-    { label: 'Jobs tracked', value: current.tracked, delta: current.tracked - previous.tracked, unit: '' },
+    {
+      label: 'Jobs tracked',
+      value: current.tracked,
+      delta: current.tracked - previous.tracked,
+      unit: '',
+    },
     { label: 'Active', value: current.active, delta: current.active - previous.active, unit: '' },
     {
       label: 'Interview rate',
@@ -85,7 +92,12 @@ export function recentActivity(apps: Application[], limit = 6) {
         text: h.from ? `Moved to ${h.to}` : 'Saved to pipeline',
         at: h.at,
       })),
-      ...a.notes.map((n) => ({ applicationId: a.id, company: a.company, text: `Note: ${n.text}`, at: n.at })),
+      ...a.notes.map((n) => ({
+        applicationId: a.id,
+        company: a.company,
+        text: `Note: ${n.text}`,
+        at: n.at,
+      })),
     ])
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, limit)

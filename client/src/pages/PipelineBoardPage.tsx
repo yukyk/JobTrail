@@ -47,7 +47,9 @@ export function PipelineBoardPage() {
                   aria-pressed={view === v}
                   onClick={() => setView(v)}
                   className={`rounded-md px-3 py-1 text-sm capitalize ${
-                    view === v ? 'bg-accent font-semibold text-black' : 'text-muted hover:text-white'
+                    view === v
+                      ? 'bg-accent font-semibold text-black'
+                      : 'text-muted hover:text-white'
                   }`}
                 >
                   {v}

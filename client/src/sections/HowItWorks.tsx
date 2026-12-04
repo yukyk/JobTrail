@@ -25,9 +25,7 @@ export function HowItWorks() {
                 <span className="font-display mb-4 block text-sm font-bold text-accent-text">
                   {String(index + 1).padStart(2, '0')}
                 </span>
-                <h3 className="font-display mb-2 text-lg font-semibold text-white">
-                  {step.title}
-                </h3>
+                <h3 className="font-display mb-2 text-lg font-semibold text-white">{step.title}</h3>
                 <p className="text-sm text-muted">{step.description}</p>
               </li>
             </Reveal>
