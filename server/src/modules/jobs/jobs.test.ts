@@ -146,6 +146,24 @@ test('cursor pages cover every job once, even with identical dates', async () =>
   expect(new Set(seen).size).toBe(5)
 })
 
+test('keywords match titles and companies, not descriptions', async () => {
+  const jobs = [
+    listing(1, { title: 'Backend Developer' }),
+    listing(2, { title: 'Growth Manager', descriptionHtml: '<p>Works with developers</p>' }),
+    listing(3, { title: 'C++ Engineer', company: 'Developer Tools Ltd' }),
+  ]
+  const app = appWith(provider('remotive', () => jobs))
+  const titles = async (q: string) => {
+    const { body } = await get(app, `/jobs/search?q=${encodeURIComponent(q)}`).expect(200)
+    return body.data.map((job: { title: string }) => job.title).sort()
+  }
+
+  expect(await titles('developer')).toEqual(['Backend Developer', 'C++ Engineer'])
+  expect(await titles('backend DEVELOPER')).toEqual(['Backend Developer'])
+  expect(await titles('c++')).toEqual(['C++ Engineer'])
+  expect(await titles('end')).toEqual([])
+})
+
 test('search needs a login, and bad input is rejected', async () => {
   const app = appWith()
 

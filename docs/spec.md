@@ -36,7 +36,7 @@ Indexes: unique `tokenHash`; TTL on `expiresAt`; `{userId, familyId}`.
 Reuse of an already-rotated token revokes the entire family (theft detection).
 
 **Job** (shared, ingested): `dedupeKey` (hash of normalized title + company + location), `sources[]` (each `{source, externalId, url}`), `title`, `company`, `location`, `remote` (bool), `description`, `salaryMin/Max/currency`, `tags[]`, `postedAt`, `fetchedAt`.
-Indexes: unique `dedupeKey`; unique sparse `{sources.source, sources.externalId}`; `{postedAt:-1, _id:-1}` for cursor paging; text index on `title, company, description`.
+Indexes: unique `dedupeKey`; unique sparse `{sources.source, sources.externalId}`; `{postedAt:-1, _id:-1}` for cursor paging; keywords match the start of words in `title` and `company` (no text index).
 Why one canonical Job with a `sources[]` array: the same posting often appears on several boards. The unique `dedupeKey` makes dedupe a database guarantee, not an app-level check.
 
 **SavedSearch**: `userId`, `name`, `query`, `location`, `remoteOnly`, `sources[]`, `notifyEmail` (bool), `lastRunAt`.

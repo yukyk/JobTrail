@@ -27,6 +27,5 @@ const jobSchema = new Schema({
 
 jobSchema.index({ 'sources.source': 1, 'sources.externalId': 1 }, { unique: true, sparse: true })
 jobSchema.index({ postedAt: -1, _id: -1 })
-jobSchema.index({ title: 'text', company: 'text', description: 'text' })
 
 export const Job = model('Job', jobSchema)

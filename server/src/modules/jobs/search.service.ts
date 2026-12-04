@@ -28,9 +28,18 @@ const cacheKey = ({ q = '', location = '', remote = false, sources = [] }: Searc
     JSON.stringify([q.toLowerCase(), location.toLowerCase(), remote, [...sources].sort()]),
   )}`
 
+/** Every word must start a word in the title or company name. Descriptions are too noisy. */
+function keywordFilter(q: string) {
+  return q.split(/\s+/).map((word) => {
+    // Escaped so user input is matched literally, never run as a pattern.
+    const startsWord = { $regex: `(^|[^a-z0-9])${RegExp.escape(word)}`, $options: 'i' }
+    return { $or: [{ title: startsWord }, { company: startsWord }] }
+  })
+}
+
 async function findIds({ q, location, remote, sources }: SearchQuery) {
   const jobs = await Job.find({
-    ...(q && { $text: { $search: q } }),
+    ...(q && { $and: keywordFilter(q) }),
     // Escaped so user input is matched literally, never run as a pattern.
     ...(location && { location: { $regex: RegExp.escape(location), $options: 'i' } }),
     ...(remote && { remote: true }),

@@ -42,6 +42,7 @@ A running log of non-obvious decisions and why they were made, added per phase (
 | 34 | A status change writes only if the status is still the one checked, else 409 | Two tabs cannot produce an illegal history | Read, then save blindly |
 | 35 | A partial unique index on `{userId, jobId}` makes saving idempotent | The database guarantees it even for simultaneous requests | Checking before inserting |
 | 36 | Another user's application returns 404, not 403 | Does not confirm that the record exists | 403 |
+| 37 | Keywords must start a word in the title or company name | Matching descriptions returned unrelated jobs, listed by date | A text index over title, company and description |
 
 ## Backend layout
 
