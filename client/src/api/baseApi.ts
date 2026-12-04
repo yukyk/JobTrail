@@ -42,7 +42,11 @@ export const baseQueryWithReauth: BaseQueryFn<
 > = async (args, api, extraOptions) => {
   let result = await rawBaseQuery(args, api, extraOptions)
 
-  if (result.error?.status === 401) {
+  // A 401 from an auth endpoint is the answer itself (no session, wrong password), not an
+  // expired access token, so it must not trigger a refresh or a "session expired" redirect.
+  const url = typeof args === 'string' ? args : args.url
+
+  if (result.error?.status === 401 && !url.startsWith('/auth/')) {
     refreshPromise ??= performRefresh(api, extraOptions).finally(() => {
       refreshPromise = null
     })
