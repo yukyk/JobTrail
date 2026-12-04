@@ -27,3 +27,39 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    # CI only: nothing here is needed on a local machine.
+    services:
+      mongo:
+        image: mongo:8
+        ports: ['27017:27017']
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+    env:
+      NODE_ENV: test
+      PORT: 4000
+      MONGODB_URI: mongodb://127.0.0.1:27017/jobtrail
+      REDIS_URL: redis://127.0.0.1:6379
+      CLIENT_ORIGIN: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Health check against real Mongo and Redis
+        run: |
+          node dist/server.js &
+          curl --fail --retry 20 --retry-delay 1 --retry-all-errors http://localhost:4000/api/v1/health
