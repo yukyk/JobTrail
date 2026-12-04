@@ -38,6 +38,10 @@ A running log of non-obvious decisions and why they were made, added per phase (
 | 30 | Search caches a list of job IDs; a `SET NX` marker decides who fetches each provider | Repeat searches are cheap and parallel ones never double-fetch | Calling providers on every search |
 | 31 | With Redis down, search reads stored jobs and calls no provider | Without markers the rate limits cannot be protected | Falling through to the providers |
 | 32 | Provider HTML is converted to plain text before storage | Nothing untrusted is ever rendered as HTML | Sanitizing at display time |
+| 33 | Applications keep a copy of the job title, company, link and location | The record survives the listing, and manual entries work the same way | Joining to the job on every read |
+| 34 | A status change writes only if the status is still the one checked, else 409 | Two tabs cannot produce an illegal history | Read, then save blindly |
+| 35 | A partial unique index on `{userId, jobId}` makes saving idempotent | The database guarantees it even for simultaneous requests | Checking before inserting |
+| 36 | Another user's application returns 404, not 403 | Does not confirm that the record exists | 403 |
 
 ## Backend layout
 

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ALL_APPLICATIONS, useListApplicationsQuery } from '../api/appApi'
+import { Button } from '../components/forms/Button'
+import { AddApplicationForm } from '../components/pipeline/AddApplicationForm'
 import { ApplicationTable } from '../components/pipeline/ApplicationTable'
 import { Board } from '../components/pipeline/Board'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -13,6 +15,7 @@ export function PipelineBoardPage() {
   const { data, isLoading, isError } = useListApplicationsQuery(ALL_APPLICATIONS)
   const [view, setView] = useState<(typeof VIEWS)[number]>('board')
   const [filter, setFilter] = useState('')
+  const [adding, setAdding] = useState(false)
 
   const applications = data?.data ?? []
   const visible = applications.filter((a) =>
@@ -56,9 +59,14 @@ export function PipelineBoardPage() {
                 </button>
               ))}
             </div>
+            <Button fullWidth={false} onClick={() => setAdding(true)} aria-expanded={adding}>
+              Add manually
+            </Button>
           </div>
         }
       />
+
+      {adding && <AddApplicationForm onDone={() => setAdding(false)} />}
 
       {isLoading && <Skeleton className="h-96" />}
       {isError && <EmptyState title="Could not load your pipeline" message="Please try again." />}

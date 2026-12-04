@@ -6,6 +6,7 @@ import type { Logger } from 'pino'
 import { pinoHttp } from 'pino-http'
 import { errorHandler, notFound } from './middleware/error.js'
 import { genRequestId } from './middleware/requestId.js'
+import { applicationRoutes } from './modules/applications/applications.routes.js'
 import { authRoutes, type AuthConfig } from './modules/auth/auth.routes.js'
 import { healthRoutes, type HealthChecks } from './modules/health/health.routes.js'
 import { jobRoutes, type JobsConfig } from './modules/jobs/jobs.routes.js'
@@ -31,6 +32,7 @@ export function createApp({ logger, allowedOrigins, checks, auth, jobs }: AppDep
   app.use('/api/v1', healthRoutes(checks))
   app.use('/api/v1', authRoutes(auth, logger))
   app.use('/api/v1', jobRoutes(jobs, auth.jwtSecret, logger))
+  app.use('/api/v1', applicationRoutes(auth.jwtSecret))
 
   app.use(notFound)
   app.use(errorHandler)
