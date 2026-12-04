@@ -13,7 +13,8 @@ export function JobCard({ job, tourTarget }: { job: Job; tourTarget?: boolean })
     <li className="rounded-xl border border-border bg-surface p-4 transition-colors hover:border-accent/40">
       <div className="flex flex-wrap items-start gap-3">
         <CompanyAvatar name={job.company} />
-        <div className="min-w-0 flex-1">
+        {/* The basis makes the save button wrap below on narrow screens instead of overlapping. */}
+        <div className="min-w-0 flex-1 basis-48 break-words">
           <Link
             to={`/app/jobs/${job.id}`}
             className="font-display font-semibold hover:text-accent-text"
@@ -33,14 +34,14 @@ export function JobCard({ job, tourTarget }: { job: Job; tourTarget?: boolean })
             <span>{postedAgo(job.postedAt)}</span>
           </p>
         </div>
-        <div data-tour={tourTarget ? 'save' : undefined}>
+        <div className="ml-auto" data-tour={tourTarget ? 'save' : undefined}>
           <SaveJobButton jobId={job.id} />
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-3 border-t border-border pt-3">
         {job.sources.map((source) => (
           <a
-            key={source.source}
+            key={source.url}
             href={source.url}
             target="_blank"
             rel="noreferrer"

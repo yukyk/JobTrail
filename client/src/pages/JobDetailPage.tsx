@@ -58,7 +58,7 @@ export function JobDetailPage() {
           <SaveJobButton jobId={job.id} />
           <ul className="mt-4 space-y-2 border-t border-border pt-4">
             {job.sources.map((source) => (
-              <li key={source.source}>
+              <li key={source.url}>
                 <a
                   href={source.url}
                   target="_blank"

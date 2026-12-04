@@ -2,6 +2,40 @@
 
 A running log of non-obvious decisions and why they were made, added per phase (see CLAUDE.md).
 
+## Overview
+
+```
+Browser (React, RTK Query)
+   |  HTTPS + JSON: access token in memory, refresh token in an httpOnly cookie
+   v
+API process (Express) ------> MongoDB: users, sessions, jobs, applications, saved searches
+   |            \
+   |             \---------> Redis: search cache, rate limits, idempotency keys
+   |  adds jobs
+   v
+Redis queues (BullMQ) ------> Worker process ------> SMTP and job APIs, reads and writes MongoDB
+```
+
+The API also calls the job APIs, when a search misses the cache.
+
+## Main flows
+
+**Authentication.** Login or register returns a 15-minute access token and sets a refresh cookie. When a request gets 401, the client refreshes once, shares that one attempt between waiting requests, and retries. Each refresh spends the old token. A spent token used again revokes every token in that session family.
+
+**Search.** The API looks for a cached list of job IDs. On a miss it asks each source that has not been fetched recently, converts the results to one shape, merges duplicates into MongoDB, then searches MongoDB and caches the IDs. A failing source is skipped and reported.
+
+**Background jobs.** The API queues email and follow-up reminders. The worker sends them with retries, and once a day reruns every saved search and emails new matches to users who asked.
+
+## Known limits
+
+- Not deployed. Cookie and proxy settings would need review first.
+- Search is limited to what the sources return, matches title and company only, and keeps the newest 200 results.
+- An access token already issued stays valid for up to 15 minutes after a password reset.
+- Rate limits use fixed windows, so a short burst across a boundary can pass.
+- A follow-up saved while Redis is down gets no reminder.
+- Registration reveals whether an email is already registered.
+- No Swagger page; the routes are listed in `spec.md` section 5.
+
 ## Decisions
 
 | # | Decision | Why | Alternative rejected |
@@ -57,6 +91,7 @@ A running log of non-obvious decisions and why they were made, added per phase (
 | 49 | If the queue is unavailable, email is sent directly | Password reset keeps working without Redis | Failing the request; dropping the email |
 | 50 | Email jobs are deleted once sent, and failed ones after an hour | A reset email holds the raw token, which must not linger in Redis | Keeping job history; queueing only a user ID and creating the token in the worker |
 | 51 | BullMQ uses its own Redis connections | Workers must wait through an outage while the API and cache must fail fast | Sharing the cache connection |
+| 52 | The client uses the real API by default; mocks are opt-in and still used by client tests and CI | The finished app should run against its backend, while the UI stays testable without one | Removing the mocks |
 
 ## Backend layout
 
