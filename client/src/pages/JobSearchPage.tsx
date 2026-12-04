@@ -41,6 +41,7 @@ export function JobSearchPage() {
   const [results, setResults] = useState<Job[]>([])
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
+  const [partial, setPartial] = useState(false)
   const [lastValues, setLastValues] = useState<SearchFormValues>({})
   const [showFilters, setShowFilters] = useState(false)
 
@@ -52,6 +53,7 @@ export function JobSearchPage() {
     if (!result) return
     setResults((prev) => (cursor ? [...prev, ...result.data] : result.data))
     setNextCursor(result.nextCursor)
+    setPartial(result.partial ?? false)
     setLoaded(true)
   }
 
@@ -134,6 +136,11 @@ export function JobSearchPage() {
           </div>
 
           <div aria-live="polite">
+            {partial && (
+              <p className="mb-3 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-muted">
+                Some job sources are unavailable right now, so results may be incomplete.
+              </p>
+            )}
             {isError && (
               <p className="mb-3 text-sm text-accent-text">Search failed. Please try again.</p>
             )}

@@ -20,6 +20,9 @@ const envSchema = z
     SMTP_USER: optional,
     SMTP_PASS: optional,
     MAIL_FROM: z.string().default('JobTrail <no-reply@jobtrail.local>'),
+    ADZUNA_APP_ID: optional,
+    ADZUNA_APP_KEY: optional,
+    ADZUNA_MONTHLY_BUDGET: z.coerce.number().int().positive().default(800),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.SMTP_HOST, {
     path: ['SMTP_HOST'],

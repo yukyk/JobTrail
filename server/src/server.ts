@@ -1,9 +1,11 @@
 import { createApp } from './app.js'
+import { redisCache } from './config/cache.js'
 import { loadEnv } from './config/env.js'
 import { createLogger } from './config/logger.js'
 import { createMailer } from './config/mailer.js'
 import { closeMongo, connectMongo, pingMongo } from './config/mongo.js'
 import { createRedis } from './config/redis.js'
+import { createProviders } from './modules/jobs/providers/index.js'
 
 const env = loadEnv()
 const logger = createLogger(env.LOG_LEVEL)
@@ -12,6 +14,7 @@ const logger = createLogger(env.LOG_LEVEL)
 await connectMongo(env.MONGODB_URI)
 const redis = createRedis(env.REDIS_URL, logger)
 
+const cache = redisCache(redis)
 const allowedOrigins = env.CLIENT_ORIGIN.split(',').map((origin) => origin.trim())
 
 const app = createApp({
@@ -28,6 +31,7 @@ const app = createApp({
     clientOrigin: allowedOrigins[0],
     sendMail: createMailer(env, logger),
   },
+  jobs: { cache, providers: createProviders(env, cache) },
 })
 
 const server = app.listen(env.PORT, (error) => {

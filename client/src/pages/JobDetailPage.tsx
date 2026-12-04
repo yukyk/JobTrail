@@ -7,6 +7,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useGetJobQuery } from '../api/appApi'
 import { formatSalary, postedAgo } from '../lib/format'
+import { sourceLinkText } from '../lib/sourceLabel'
 
 export function JobDetailPage() {
   const { id } = useParams<{ id: string }>()
@@ -64,7 +65,7 @@ export function JobDetailPage() {
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-sm text-accent-text hover:underline"
                 >
-                  View original listing on {source.source}
+                  {sourceLinkText(source.source)}
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />
                 </a>
               </li>

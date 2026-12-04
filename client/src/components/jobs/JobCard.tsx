@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ExternalLink, MapPin } from 'lucide-react'
 import type { Job } from '../../api/contract'
 import { formatSalary, postedAgo } from '../../lib/format'
+import { sourceLinkText } from '../../lib/sourceLabel'
 import { CompanyAvatar } from '../ui/CompanyAvatar'
 import { SaveJobButton } from './SaveJobButton'
 
@@ -45,7 +46,7 @@ export function JobCard({ job, tourTarget }: { job: Job; tourTarget?: boolean })
             rel="noreferrer"
             className="inline-flex items-center gap-1 text-xs text-accent-text hover:underline"
           >
-            View on {source.source}
+            {sourceLinkText(source.source)}
             <ExternalLink className="h-3 w-3" aria-hidden="true" />
           </a>
         ))}

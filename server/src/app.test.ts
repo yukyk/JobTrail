@@ -2,6 +2,7 @@ import request from 'supertest'
 import { expect, test } from 'vitest'
 import { createApp } from './app.js'
 import { createLogger } from './config/logger.js'
+import { memoryCache } from './testing/memoryCache.js'
 
 const up = async () => 'PONG'
 const down = async () => {
@@ -21,6 +22,7 @@ const appWith = (redis: () => Promise<unknown>) =>
       clientOrigin: 'http://localhost:5173',
       sendMail: async () => {},
     },
+    jobs: { cache: memoryCache(), providers: [] },
   })
 
 test('health is 200 when Mongo and Redis respond', async () => {

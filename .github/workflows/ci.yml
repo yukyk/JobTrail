@@ -16,8 +16,8 @@ jobs:
       VITE_API_URL: http://localhost:4000/api/v1
       VITE_USE_MOCKS: 'true'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -50,8 +50,8 @@ jobs:
       # A throwaway value for CI only, not a real secret.
       JWT_ACCESS_SECRET: ci-only-secret-ci-only-secret-ci-only
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm

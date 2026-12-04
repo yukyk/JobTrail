@@ -34,6 +34,10 @@ A running log of non-obvious decisions and why they were made, added per phase (
 | 26 | Refresh rotation creates the new token, then atomically claims the old one; any reuse revokes the family | Two requests can never both spend one token | A read followed by a write |
 | 27 | The client refreshes through one function with a shared promise and a Web Lock | Strict mode or two tabs would otherwise look like token theft | A server-side grace period, which weakens reuse detection |
 | 28 | Auth tests use a real `jobtrail_test` database, and Zod string types block operator injection | Real index behaviour; `express-mongo-sanitize` does not support Express 5 | `mongodb-memory-server` |
+| 29 | One canonical job with a `sources[]` array, keyed by a hash of cleaned title, company and location | The unique index makes dedupe a database guarantee | Checking for duplicates in application code |
+| 30 | Search caches a list of job IDs; a `SET NX` marker decides who fetches each provider | Repeat searches are cheap and parallel ones never double-fetch | Calling providers on every search |
+| 31 | With Redis down, search reads stored jobs and calls no provider | Without markers the rate limits cannot be protected | Falling through to the providers |
+| 32 | Provider HTML is converted to plain text before storage | Nothing untrusted is ever rendered as HTML | Sanitizing at display time |
 
 ## Backend layout
 

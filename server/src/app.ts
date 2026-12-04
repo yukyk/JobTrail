@@ -8,16 +8,18 @@ import { errorHandler, notFound } from './middleware/error.js'
 import { genRequestId } from './middleware/requestId.js'
 import { authRoutes, type AuthConfig } from './modules/auth/auth.routes.js'
 import { healthRoutes, type HealthChecks } from './modules/health/health.routes.js'
+import { jobRoutes, type JobsConfig } from './modules/jobs/jobs.routes.js'
 
 interface AppDependencies {
   logger: Logger
   allowedOrigins: string[]
   checks: HealthChecks
   auth: AuthConfig
+  jobs: JobsConfig
 }
 
 /** Dependencies are passed in, so tests can run the app without Mongo or Redis. */
-export function createApp({ logger, allowedOrigins, checks, auth }: AppDependencies) {
+export function createApp({ logger, allowedOrigins, checks, auth, jobs }: AppDependencies) {
   const app = express()
 
   app.use(pinoHttp({ logger, genReqId: genRequestId }))
@@ -28,6 +30,7 @@ export function createApp({ logger, allowedOrigins, checks, auth }: AppDependenc
 
   app.use('/api/v1', healthRoutes(checks))
   app.use('/api/v1', authRoutes(auth, logger))
+  app.use('/api/v1', jobRoutes(jobs, auth.jwtSecret, logger))
 
   app.use(notFound)
   app.use(errorHandler)

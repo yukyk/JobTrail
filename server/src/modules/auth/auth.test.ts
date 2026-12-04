@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
 import { createApp } from '../../app.js'
 import { createLogger } from '../../config/logger.js'
 import type { Mail } from '../../config/mailer.js'
+import { memoryCache } from '../../testing/memoryCache.js'
 import { User } from '../users/user.model.js'
 import { RefreshToken } from './refreshToken.model.js'
 
@@ -28,6 +29,7 @@ const app = createApp({
       outbox.push(mail)
     },
   },
+  jobs: { cache: memoryCache(), providers: [] },
 })
 
 const user = { name: 'Test User', email: 'test@example.com', password: 'Password123' }

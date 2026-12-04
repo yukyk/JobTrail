@@ -25,7 +25,7 @@ export const appApi = createApi({
   baseQuery: baseQueryWithReauth,
   tagTypes: ['Applications', 'SavedSearches', 'Matches'],
   endpoints: (builder) => ({
-    searchJobs: builder.query<CursorPage<Job>, JobsSearchParams>({
+    searchJobs: builder.query<CursorPage<Job> & { partial?: boolean }, JobsSearchParams>({
       query: (params) => ({ url: '/jobs/search', params }),
     }),
     getJob: builder.query<Job, string>({
