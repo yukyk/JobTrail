@@ -1,3 +1,4 @@
+import bcrypt from 'bcryptjs'
 import mongoose from 'mongoose'
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
@@ -43,10 +44,7 @@ const emailedToken = () => new URL(outbox.at(-1)!.text.match(/http\S+/)![0]).sea
 const cookieFrom = (response: request.Response) =>
   String(response.headers['set-cookie']).split(';')[0]
 
-async function registerAndVerify() {
-  await post('register', user).expect(201)
-  await post('verify-email', { token: emailedToken() }).expect(200)
-}
+const register = () => post('register', user).expect(201)
 
 const login = () => post('login', { email: user.email, password: user.password })
 
@@ -70,12 +68,13 @@ afterAll(async () => {
   await mongoose.disconnect()
 })
 
-test('register, verify, log in, read /me, refresh and log out', async () => {
-  await post('register', user).expect(201)
-  const early = await login().expect(403)
-  expect(early.body.error.code).toBe('EMAIL_NOT_VERIFIED')
+test('registering logs in; then log in, read /me, refresh and log out', async () => {
+  const registered = await register()
+  expect(registered.body.accessToken).toEqual(expect.any(String))
+  expect(String(registered.headers['set-cookie'])).toContain('HttpOnly')
+  await post('refresh', {}, cookieFrom(registered)).expect(200)
+  expect(outbox).toHaveLength(0)
 
-  await post('verify-email', { token: emailedToken() }).expect(200)
   const session = await login().expect(200)
   expect(String(session.headers['set-cookie'])).toContain('HttpOnly')
 
@@ -83,7 +82,7 @@ test('register, verify, log in, read /me, refresh and log out', async () => {
     .get('/api/v1/me')
     .set('Authorization', `Bearer ${session.body.accessToken}`)
     .expect(200)
-  expect(me.body).toMatchObject({ email: user.email, emailVerified: true })
+  expect(me.body).toMatchObject({ email: user.email, name: user.name })
   expect(me.body.passwordHash).toBeUndefined()
 
   const refreshed = await post('refresh', {}, cookieFrom(session)).expect(200)
@@ -92,7 +91,7 @@ test('register, verify, log in, read /me, refresh and log out', async () => {
 })
 
 test('reusing a spent refresh token revokes the whole family', async () => {
-  await registerAndVerify()
+  await register()
   const first = cookieFrom(await login())
   const second = cookieFrom(await post('refresh', {}, first).expect(200))
 
@@ -100,22 +99,48 @@ test('reusing a spent refresh token revokes the whole family', async () => {
   await post('refresh', {}, second).expect(401)
 })
 
-test('a password reset works once and ends existing sessions', async () => {
-  await registerAndVerify()
-  const cookie = cookieFrom(await login())
+test('a password reset works once and ends all existing sessions', async () => {
+  const first = cookieFrom(await register())
+  const second = cookieFrom(await login())
   await post('forgot-password', { email: user.email }).expect(202)
   const token = emailedToken()
 
   await post('reset-password', { token, newPassword: 'NewPassword456' }).expect(200)
 
   await post('reset-password', { token, newPassword: 'Another789000' }).expect(400)
-  await post('refresh', {}, cookie).expect(401)
+  await post('refresh', {}, first).expect(401)
+  await post('refresh', {}, second).expect(401)
   await login().expect(401)
   await post('login', { email: user.email, password: 'NewPassword456' }).expect(200)
 })
 
+test('an expired reset token is rejected', async () => {
+  await register()
+  await post('forgot-password', { email: user.email }).expect(202)
+  await User.updateOne({ email: user.email }, { resetExpiresAt: new Date(Date.now() - 1000) })
+
+  const response = await post('reset-password', {
+    token: emailedToken(),
+    newPassword: 'NewPassword456',
+  }).expect(400)
+
+  expect(response.body.error.code).toBe('INVALID_TOKEN')
+  await login().expect(200)
+})
+
+test('an account stored as unverified can log in', async () => {
+  await User.collection.insertOne({
+    name: user.name,
+    email: user.email,
+    passwordHash: await bcrypt.hash(user.password, 4),
+    emailVerified: false,
+  })
+
+  await login().expect(200)
+})
+
 test('forgot password does not reveal whether an account exists', async () => {
-  await registerAndVerify()
+  await register()
 
   const known = await post('forgot-password', { email: user.email }).expect(202)
   const unknown = await post('forgot-password', { email: 'nobody@example.com' }).expect(202)

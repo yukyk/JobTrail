@@ -28,8 +28,8 @@ Rules: show the source name and link back to the original listing on every job. 
 
 ## 4. Data models (Mongoose)
 
-**User**: `email` (unique, lowercase), `passwordHash` (bcrypt), `name`, `emailVerified` (bool), `verifyTokenHash`, `verifyExpiresAt`, `resetTokenHash`, `resetExpiresAt`, timestamps.
-Verify and reset tokens are random, only the SHA-256 hash is stored, and they expire.
+**User**: `email` (unique, lowercase), `passwordHash` (bcrypt), `name`, `resetTokenHash`, `resetExpiresAt`, timestamps.
+Reset tokens are random, only the SHA-256 hash is stored, and they expire.
 
 **RefreshToken**: `userId`, `tokenHash`, `familyId`, `expiresAt`, `revokedAt`, `replacedByHash`, `userAgent`, `ip`.
 Indexes: unique `tokenHash`; TTL on `expiresAt`; `{userId, familyId}`.
@@ -54,14 +54,12 @@ Status enum: `saved, applied, assessment, interview, offer, rejected, withdrawn`
 Conventions: JSON only; Zod validates every body, query and param; one error shape: `{ "error": { "code": "VALIDATION_ERROR", "message": "...", "details": [...], "requestId": "..." } }`; list endpoints use cursor pagination `?limit=20&cursor=...` and return `{ data: [...], nextCursor: string|null }`. The cursor encodes `(sortValue, _id)`, no skip/offset.
 
 **Auth**
-- `POST /auth/register` creates the user and queues a verification email.
-- `POST /auth/verify-email` takes `{token}`.
-- `POST /auth/resend-verification`
-- `POST /auth/login` returns `{accessToken}` (15 min) and sets the httpOnly, SameSite, Secure (in prod) refresh cookie (7 days). Login requires a verified email.
+- `POST /auth/register` creates the user and logs them in: 201 `{accessToken}` plus the refresh cookie.
+- `POST /auth/login` returns `{accessToken}` (15 min) and sets the httpOnly, SameSite, Secure (in prod) refresh cookie (7 days). Email verification is not required.
 - `POST /auth/refresh` rotates the refresh token and returns a new access token.
 - `POST /auth/logout` revokes the current token family and clears the cookie.
-- `POST /auth/forgot-password` always returns 202 (no account enumeration).
-- `POST /auth/reset-password` takes `{token, newPassword}`, revokes all of the user's refresh tokens.
+- `POST /auth/forgot-password` takes `{email}` and always returns 202 (no account enumeration). Limited to 5 per hour per IP. If the account exists, emails a link to the client at `/reset-password?token=...`, valid for 1 hour.
+- `POST /auth/reset-password` takes `{token, newPassword}` (same password rules as register). The token works once. Revokes all of the user's refresh tokens.
 - `GET /me`
 
 **Jobs**
@@ -106,7 +104,7 @@ Cookie token is hashed and looked up. Valid: mark revoked, issue a new token in 
 
 ## 7. Security and reliability
 
-- bcrypt for passwords (hashing), SHA-256 for random reset and verify tokens (hashing of high-entropy secrets), JWT signed (not encrypted) for access tokens. Be ready to explain hashing vs encryption vs encoding.
+- bcrypt for passwords (hashing), SHA-256 for random reset and refresh tokens (hashing of high-entropy secrets), JWT signed (not encrypted) for access tokens. Be ready to explain hashing vs encryption vs encoding.
 - Helmet, CORS with an explicit origin allowlist, Zod on every input, `express-mongo-sanitize` style protection against operator injection.
 - Redis-backed rate limits: login (per IP + email), register, forgot-password, search (per user). 429 with `Retry-After`.
 - No secrets in git; keep `.env.example` current.
@@ -128,7 +126,7 @@ Node.js, Express, TypeScript, MongoDB + Mongoose, Redis (ioredis), BullMQ, Zod, 
 | # | Milestone | Done when |
 |---|---|---|
 | M0 | Repo, TS, lint, env config, Mongo + Redis connected, `/health`, CI skeleton, `docs/architecture.md` draft | `/health` green locally and in CI |
-| M1 | Auth: register, email verify, login, refresh rotation + reuse detection, logout, forgot/reset | Full auth flow works against Ethereal |
+| M1 | Auth: register, login, refresh rotation + reuse detection, logout, forgot/reset | Full auth flow works against Ethereal |
 | M2 | Providers, normalization, dedupe, `/jobs/search`, cursor pagination, Redis cache | Search returns merged, deduped results; second call is a cache hit |
 | M3 | Applications: CRUD, status transitions, notes, idempotent create, summary aggregation | Pipeline works end to end via API |
 | M4 | Rate limiting, Idempotency-Key, saved searches | Limits return 429; duplicate POST is safe |
@@ -158,7 +156,7 @@ docs/            spec.md, architecture.md
 
 ## 12. Tests (small, on purpose)
 
-- Smoke test: register, verify, login, search (providers mocked), save, move status, summary.
+- Smoke test: register, login, search (providers mocked), save, move status, summary.
 - Logic tests: dedupe key and upsert, refresh-token reuse detection, idempotent application create, cursor pagination boundaries, status transition rules.
 - Providers are always mocked in tests. Never hit real APIs in CI.
 

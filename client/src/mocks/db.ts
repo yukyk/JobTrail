@@ -23,9 +23,8 @@ interface MockUser {
   name: string
   email: string
   password: string
-  emailVerified: boolean
-  verifyToken: string | null
   resetToken: string | null
+  resetExpiresAt: number
 }
 
 interface MockSession {
@@ -139,9 +138,8 @@ function seedUsers(): MockUser[] {
       name: 'Demo User',
       email: 'demo@jobtrail.dev',
       password: 'Demo1234',
-      emailVerified: true,
-      verifyToken: null,
       resetToken: null,
+      resetExpiresAt: 0,
     },
   ]
 }
@@ -191,28 +189,10 @@ export function createUser(name: string, email: string, password: string): MockU
     name,
     email,
     password,
-    emailVerified: false,
-    verifyToken: crypto.randomUUID(),
     resetToken: null,
+    resetExpiresAt: 0,
   }
   db.users.push(user)
-  persist()
-  return user
-}
-
-export function verifyUserByToken(token: string): MockUser | null {
-  const user = db.users.find((u) => u.verifyToken === token) ?? null
-  if (!user) return null
-  user.emailVerified = true
-  user.verifyToken = null
-  persist()
-  return user
-}
-
-export function regenerateVerifyToken(email: string): MockUser | null {
-  const user = findUserByEmail(email)
-  if (!user) return null
-  user.verifyToken = crypto.randomUUID()
   persist()
   return user
 }
@@ -221,13 +201,14 @@ export function setResetToken(email: string): MockUser | null {
   const user = findUserByEmail(email)
   if (!user) return null
   user.resetToken = crypto.randomUUID()
+  user.resetExpiresAt = Date.now() + 3_600_000
   persist()
   return user
 }
 
 export function resetPasswordByToken(token: string, newPassword: string): MockUser | null {
   const user = db.users.find((u) => u.resetToken === token) ?? null
-  if (!user) return null
+  if (!user || user.resetExpiresAt <= Date.now()) return null
   user.password = newPassword
   user.resetToken = null
   persist()

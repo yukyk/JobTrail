@@ -46,6 +46,9 @@ A running log of non-obvious decisions and why they were made, added per phase (
 | 38 | Fixed-window rate limits in Redis that fail open | One counter per window is easy to explain, and a Redis outage does not lock users out | A sliding window; failing closed |
 | 39 | `Idempotency-Key` stores a body hash and the response; if Redis is down the check is skipped, so only saved jobs (unique index) stay protected | Retries are safe without a database table | Relying on the client not to retry |
 | 40 | A new or changed saved search matches only jobs already stored | Instant, and spends no provider calls; the daily run is M5 | Fetching providers inside the request |
+| 41 | Email verification removed; email is used only for password reset (supersedes the verify parts of 17, 18 and 25) | One less step before a user can try the app, and fewer flows to maintain. The cost: someone can register with an address they do not own | Keeping verification but not requiring it at login |
+| 42 | Register returns a session, the same as login | Reuses the login path and saves a step | Redirecting to the login page |
+| 43 | The reset page sends from the submit handler and holds a ref while the request is in flight | The token works once, so a duplicate request would show a false expired-link error. Effects (which StrictMode runs twice) never send it | Relying only on the disabled button |
 
 ## Backend layout
 

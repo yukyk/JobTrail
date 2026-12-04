@@ -9,8 +9,8 @@ import { TextField } from '../components/forms/TextField'
 import { Button } from '../components/forms/Button'
 import { useAppDispatch } from '../app/hooks'
 import { setCredentials, setUser } from '../features/auth/authSlice'
-import { useLazyGetMeQuery, useLoginMutation, useResendVerificationMutation } from '../api/authApi'
-import { getErrorMessage, isApiError } from '../api/errors'
+import { useLazyGetMeQuery, useLoginMutation } from '../api/authApi'
+import { getErrorMessage } from '../api/errors'
 
 const loginFormSchema = z.object({
   email: z.string().email('Enter a valid email'),
@@ -27,13 +27,10 @@ export function LoginPage() {
   const resetSuccess = Boolean((location.state as { resetSuccess?: boolean } | null)?.resetSuccess)
 
   const [login, { isLoading }] = useLoginMutation()
-  const [resendVerification, { isLoading: isResending }] = useResendVerificationMutation()
   const [getMe] = useLazyGetMeQuery()
 
   const [showPassword, setShowPassword] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
-  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null)
-  const [resendSent, setResendSent] = useState(false)
 
   const {
     register,
@@ -43,7 +40,6 @@ export function LoginPage() {
 
   const onSubmit = async (values: LoginFormValues) => {
     setFormError(null)
-    setUnverifiedEmail(null)
     try {
       const { accessToken } = await login(values).unwrap()
       dispatch(setCredentials({ accessToken }))
@@ -51,22 +47,8 @@ export function LoginPage() {
       dispatch(setUser(me))
       navigate(returnTo, { replace: true })
     } catch (err) {
-      if (isApiError(err) && err.data.error.code === 'EMAIL_NOT_VERIFIED') {
-        setUnverifiedEmail(values.email)
-        return
-      }
       setFormError(getErrorMessage(err, 'Could not log you in. Please try again.'))
     }
-  }
-
-  const onResend = async () => {
-    if (!unverifiedEmail) return
-    const { error } = await resendVerification({ email: unverifiedEmail })
-    if (error) {
-      setFormError(getErrorMessage(error, 'Could not send the email. Please try again.'))
-      return
-    }
-    setResendSent(true)
   }
 
   return (
@@ -119,24 +101,6 @@ export function LoginPage() {
             Forgot password?
           </Link>
         </div>
-
-        {unverifiedEmail && (
-          <div className="mb-4 rounded-lg border border-dashed border-white/15 bg-white/[0.02] p-4 text-sm">
-            <p className="mb-2">Verify your email before logging in.</p>
-            {resendSent ? (
-              <p className="text-muted">If an account exists, a new verification link was sent.</p>
-            ) : (
-              <button
-                type="button"
-                onClick={onResend}
-                disabled={isResending}
-                className="underline disabled:opacity-60"
-              >
-                Resend verification email
-              </button>
-            )}
-          </div>
-        )}
 
         {formError && (
           <p role="alert" className="mb-4 text-sm text-accent-text">

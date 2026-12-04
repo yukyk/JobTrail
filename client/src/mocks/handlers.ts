@@ -6,11 +6,9 @@ import {
   forgotPasswordRequestSchema,
   loginRequestSchema,
   registerRequestSchema,
-  resendVerificationRequestSchema,
   resetPasswordRequestSchema,
   savedSearchInputSchema,
   updateApplicationRequestSchema,
-  verifyEmailRequestSchema,
 } from '../api/contract'
 import type { ApplicationStatus } from '../lib/applicationStatus'
 import * as db from './db'
@@ -81,29 +79,7 @@ export const handlers: HttpHandler[] = [
     }
 
     const user = db.createUser(parsed.data.name, parsed.data.email, parsed.data.password)
-    return HttpResponse.json({ devVerifyToken: user.verifyToken }, { status: 201 })
-  }),
-
-  http.post(`${API_URL}/auth/verify-email`, async ({ request }) => {
-    const parsed = verifyEmailRequestSchema.safeParse(await request.json())
-    if (!parsed.success) return validationError(parsed.error)
-
-    const user = db.verifyUserByToken(parsed.data.token)
-    if (!user) {
-      return errorResponse(400, 'INVALID_TOKEN', 'This verification link is invalid or expired.')
-    }
-    return HttpResponse.json({})
-  }),
-
-  http.post(`${API_URL}/auth/resend-verification`, async ({ request }) => {
-    const parsed = resendVerificationRequestSchema.safeParse(await request.json())
-    if (!parsed.success) return validationError(parsed.error)
-
-    const user = db.findUserByEmail(parsed.data.email)
-    if (!user || user.emailVerified) return HttpResponse.json({})
-
-    const refreshed = db.regenerateVerifyToken(parsed.data.email)
-    return HttpResponse.json({ devVerifyToken: refreshed?.verifyToken })
+    return HttpResponse.json({ accessToken: db.startSession(user.id) }, { status: 201 })
   }),
 
   http.post(`${API_URL}/auth/login`, async ({ request }) => {
@@ -114,10 +90,6 @@ export const handlers: HttpHandler[] = [
     if (!user || user.password !== parsed.data.password) {
       return errorResponse(401, 'INVALID_CREDENTIALS', 'Incorrect email or password.')
     }
-    if (!user.emailVerified) {
-      return errorResponse(403, 'EMAIL_NOT_VERIFIED', 'Verify your email before logging in.')
-    }
-
     const accessToken = db.startSession(user.id)
     return HttpResponse.json({ accessToken })
   }),
@@ -165,7 +137,6 @@ export const handlers: HttpHandler[] = [
       id: user.id,
       email: user.email,
       name: user.name,
-      emailVerified: user.emailVerified,
     })
   }),
 

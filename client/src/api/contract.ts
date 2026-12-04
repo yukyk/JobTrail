@@ -19,22 +19,18 @@ export const errorShapeSchema = z.object({
 })
 export type ErrorShape = z.infer<typeof errorShapeSchema>
 
+/** Same rules as the server. bcrypt silently ignores everything after 72 bytes. */
+export const passwordSchema = z
+  .string()
+  .min(8, 'Password must be at least 8 characters')
+  .refine((value) => new TextEncoder().encode(value).length <= 72, 'Password is too long')
+
 export const registerRequestSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   email: z.string().email('Enter a valid email'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  password: passwordSchema,
 })
 export type RegisterRequest = z.infer<typeof registerRequestSchema>
-
-export const verifyEmailRequestSchema = z.object({
-  token: z.string().min(1),
-})
-export type VerifyEmailRequest = z.infer<typeof verifyEmailRequestSchema>
-
-export const resendVerificationRequestSchema = z.object({
-  email: z.string().email('Enter a valid email'),
-})
-export type ResendVerificationRequest = z.infer<typeof resendVerificationRequestSchema>
 
 export const loginRequestSchema = z.object({
   email: z.string().email('Enter a valid email'),
@@ -59,7 +55,7 @@ export type ForgotPasswordRequest = z.infer<typeof forgotPasswordRequestSchema>
 
 export const resetPasswordRequestSchema = z.object({
   token: z.string().min(1),
-  newPassword: z.string().min(8, 'Password must be at least 8 characters'),
+  newPassword: passwordSchema,
 })
 export type ResetPasswordRequest = z.infer<typeof resetPasswordRequestSchema>
 
@@ -67,7 +63,6 @@ export const meResponseSchema = z.object({
   id: z.string(),
   email: z.string(),
   name: z.string(),
-  emailVerified: z.boolean(),
 })
 export type Me = z.infer<typeof meResponseSchema>
 

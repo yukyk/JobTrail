@@ -9,7 +9,6 @@ export function SettingsPage() {
   const rows = [
     ['Name', user.name],
     ['Email', user.email],
-    ['Email verified', user.emailVerified ? 'Yes' : 'No'],
   ]
 
   return (

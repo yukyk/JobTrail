@@ -23,5 +23,4 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required').max(200),
 })
 export const emailSchema = z.object({ email })
-export const verifyEmailSchema = z.object({ token })
 export const resetPasswordSchema = z.object({ token, newPassword })

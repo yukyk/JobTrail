@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -7,11 +7,12 @@ import { AuthCard } from '../components/auth/AuthCard'
 import { TextField } from '../components/forms/TextField'
 import { Button } from '../components/forms/Button'
 import { useResetPasswordMutation } from '../api/authApi'
+import { passwordSchema } from '../api/contract'
 import { getErrorMessage } from '../api/errors'
 
 const resetPasswordFormSchema = z
   .object({
-    newPassword: z.string().min(8, 'Password must be at least 8 characters'),
+    newPassword: passwordSchema,
     confirmPassword: z.string().min(1, 'Confirm your password'),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
@@ -26,6 +27,8 @@ export function ResetPasswordPage() {
   const navigate = useNavigate()
   const [resetPassword, { isLoading }] = useResetPasswordMutation()
   const [formError, setFormError] = useState<string | null>(null)
+  // The token works once, so a second request would report a false "expired link" error.
+  const inFlight = useRef(false)
 
   const {
     register,
@@ -47,12 +50,15 @@ export function ResetPasswordPage() {
   }
 
   const onSubmit = async (values: ResetPasswordFormValues) => {
+    if (inFlight.current) return
+    inFlight.current = true
     setFormError(null)
     try {
       await resetPassword({ token, newPassword: values.newPassword }).unwrap()
       navigate('/login', { replace: true, state: { resetSuccess: true } })
     } catch (err) {
       setFormError(getErrorMessage(err, 'This reset link is invalid or expired.'))
+      inFlight.current = false
     }
   }
 
@@ -78,7 +84,10 @@ export function ResetPasswordPage() {
         />
         {formError && (
           <p role="alert" className="mb-4 text-sm text-accent-text">
-            {formError}
+            {formError}{' '}
+            <Link to="/forgot-password" className="underline">
+              Request a new link
+            </Link>
           </p>
         )}
         <Button type="submit" isLoading={isLoading}>

@@ -1,13 +1,5 @@
 import type { Mail } from '../../config/mailer.js'
 
-export function verificationEmail(to: string, clientOrigin: string, token: string): Mail {
-  return {
-    to,
-    subject: 'Verify your email',
-    text: `Confirm your email address (link valid for 24 hours):\n${clientOrigin}/verify-email?token=${token}`,
-  }
-}
-
 export function passwordResetEmail(to: string, clientOrigin: string, token: string): Mail {
   return {
     to,

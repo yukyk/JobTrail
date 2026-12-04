@@ -12,7 +12,6 @@ import {
   loginSchema,
   registerSchema,
   resetPasswordSchema,
-  verifyEmailSchema,
 } from './auth.schemas.js'
 import { createAuthService } from './auth.service.js'
 import { issueRefreshToken, revokeSession, rotateRefreshToken } from './session.service.js'
@@ -61,25 +60,19 @@ export function authRoutes(config: AuthConfig, limit: RateLimiter, logger: Logge
     res.json({ accessToken: signAccessToken(userId, config.jwtSecret, config.accessTtl) })
   }
 
+  const startSession = async (req: Request, res: Response, userId: string) => {
+    const token = await issueRefreshToken(userId, clientInfo(req), config.refreshTtlDays)
+    sendSession(res, userId, token)
+  }
+
   router.post('/auth/register', validateBody(registerSchema), perIp('register'), async (req, res) => {
-    await auth.register(req.body)
-    res.status(201).json({})
-  })
-
-  router.post('/auth/verify-email', validateBody(verifyEmailSchema), async (req, res) => {
-    await auth.verifyEmail(req.body.token)
-    res.json({})
-  })
-
-  router.post('/auth/resend-verification', validateBody(emailSchema), perIp('resend'), async (req, res) => {
-    await auth.resendVerification(req.body.email)
-    res.json({})
+    const userId = await auth.register(req.body)
+    await startSession(req, res.status(201), userId)
   })
 
   router.post('/auth/login', validateBody(loginSchema), loginLimit, async (req, res) => {
     const userId = await auth.checkCredentials(req.body.email, req.body.password)
-    const token = await issueRefreshToken(userId, clientInfo(req), config.refreshTtlDays)
-    sendSession(res, userId, token)
+    await startSession(req, res, userId)
   })
 
   router.post('/auth/refresh', async (req, res) => {
@@ -115,8 +108,8 @@ export function authRoutes(config: AuthConfig, limit: RateLimiter, logger: Logge
   router.get('/me', requireAuth(config.jwtSecret), async (_req, res) => {
     const user = await User.findById(res.locals.userId)
     if (!user) throw new AppError(401, 'UNAUTHORIZED', 'Authentication required.')
-    const { id, email, name, emailVerified } = user
-    res.json({ id, email, name, emailVerified })
+    const { id, email, name } = user
+    res.json({ id, email, name })
   })
 
   return router

@@ -6,21 +6,14 @@ import type {
   LoginResponse,
   Me,
   RegisterRequest,
-  ResendVerificationRequest,
   ResetPasswordRequest,
-  VerifyEmailRequest,
 } from './contract'
 
 /**
- * These two fields are a mock-only convenience, never part of the real contract
- * (contract.ts stays a faithful mirror of the real API — it never returns a
- * verification/reset token in a response body, for obvious security reasons). The mock
- * handlers include them so the dev-only UI can render a clickable link instead of
- * requiring a real mailbox; a real backend response simply won't have these fields.
+ * This field is a mock-only convenience, never part of the real contract (the real API
+ * never returns a reset token in a response body). The mock handler includes it so the
+ * dev-only UI can show a clickable link; a real backend response simply will not have it.
  */
-interface DevOnlyVerifyTokenResponse {
-  devVerifyToken?: string
-}
 interface DevOnlyForgotPasswordResponse {
   devResetToken?: string
 }
@@ -29,14 +22,8 @@ export const authApi = createApi({
   reducerPath: 'authApi',
   baseQuery: baseQueryWithReauth,
   endpoints: (builder) => ({
-    register: builder.mutation<DevOnlyVerifyTokenResponse, RegisterRequest>({
+    register: builder.mutation<LoginResponse, RegisterRequest>({
       query: (body) => ({ url: '/auth/register', method: 'POST', body }),
-    }),
-    verifyEmail: builder.mutation<void, VerifyEmailRequest>({
-      query: (body) => ({ url: '/auth/verify-email', method: 'POST', body }),
-    }),
-    resendVerification: builder.mutation<DevOnlyVerifyTokenResponse, ResendVerificationRequest>({
-      query: (body) => ({ url: '/auth/resend-verification', method: 'POST', body }),
     }),
     login: builder.mutation<LoginResponse, LoginRequest>({
       query: (body) => ({ url: '/auth/login', method: 'POST', body }),
@@ -58,8 +45,6 @@ export const authApi = createApi({
 
 export const {
   useRegisterMutation,
-  useVerifyEmailMutation,
-  useResendVerificationMutation,
   useLoginMutation,
   useLogoutMutation,
   useForgotPasswordMutation,

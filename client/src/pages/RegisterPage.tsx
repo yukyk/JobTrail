@@ -1,19 +1,22 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { AuthCard } from '../components/auth/AuthCard'
 import { TextField } from '../components/forms/TextField'
 import { Button } from '../components/forms/Button'
-import { useRegisterMutation } from '../api/authApi'
+import { useAppDispatch } from '../app/hooks'
+import { setCredentials, setUser } from '../features/auth/authSlice'
+import { useLazyGetMeQuery, useRegisterMutation } from '../api/authApi'
+import { passwordSchema } from '../api/contract'
 import { getErrorMessage, isApiError } from '../api/errors'
 
 const registerFormSchema = z
   .object({
     name: z.string().min(1, 'Name is required'),
     email: z.string().email('Enter a valid email'),
-    password: z.string().min(8, 'Password must be at least 8 characters'),
+    password: passwordSchema,
     confirmPassword: z.string().min(1, 'Confirm your password'),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -25,8 +28,9 @@ type RegisterFormValues = z.infer<typeof registerFormSchema>
 
 export function RegisterPage() {
   const [registerUser, { isLoading }] = useRegisterMutation()
-  const [devVerifyToken, setDevVerifyToken] = useState<string | null>(null)
-  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null)
+  const [getMe] = useLazyGetMeQuery()
+  const dispatch = useAppDispatch()
+  const navigate = useNavigate()
   const [formError, setFormError] = useState<string | null>(null)
 
   const {
@@ -39,13 +43,14 @@ export function RegisterPage() {
   const onSubmit = async (values: RegisterFormValues) => {
     setFormError(null)
     try {
-      const result = await registerUser({
+      const { accessToken } = await registerUser({
         name: values.name,
         email: values.email,
         password: values.password,
       }).unwrap()
-      setSubmittedEmail(values.email)
-      setDevVerifyToken(result.devVerifyToken ?? null)
+      dispatch(setCredentials({ accessToken }))
+      dispatch(setUser(await getMe().unwrap()))
+      navigate('/app', { replace: true })
     } catch (err) {
       if (isApiError(err) && err.data.error.code === 'VALIDATION_ERROR') {
         err.data.error.details?.forEach((detail) => {
@@ -55,24 +60,6 @@ export function RegisterPage() {
       }
       setFormError(getErrorMessage(err, 'Could not create your account. Please try again.'))
     }
-  }
-
-  if (submittedEmail) {
-    return (
-      <AuthCard
-        title="Check your email"
-        subtitle={`We've sent a verification link to ${submittedEmail}.`}
-      >
-        {import.meta.env.VITE_USE_MOCKS === 'true' && devVerifyToken && (
-          <div className="rounded-lg border border-dashed border-white/15 bg-white/[0.02] p-4 text-sm">
-            <p className="mb-2 font-semibold text-accent-text">Dev mode — no real email is sent</p>
-            <Link to={`/verify-email?token=${devVerifyToken}`} className="underline">
-              Verify my email now
-            </Link>
-          </div>
-        )}
-      </AuthCard>
-    )
   }
 
   return (
