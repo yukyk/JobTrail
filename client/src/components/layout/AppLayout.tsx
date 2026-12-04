@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react'
-import { Outlet, useNavigate } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { useAppDispatch } from '../../app/hooks'
 import { clearCredentials } from '../../features/auth/authSlice'
 import { useLogoutMutation } from '../../api/authApi'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
+import { Tour } from '../tour/Tour'
+import { TOUR_STORAGE_KEY } from '../tour/tourSteps'
 
 export function AppLayout() {
   const dispatch = useAppDispatch()
@@ -15,6 +17,16 @@ export function AppLayout() {
   // A native modal <dialog> gives focus trapping, Esc to close and focus return for free.
   const drawer = useRef<HTMLDialogElement>(null)
   const closeDrawer = () => drawer.current?.close()
+  // Only a "seen it" UI preference goes in localStorage, never anything auth related.
+  // Auto-start only from the dashboard, so a deep link is never redirected by the tour.
+  const { pathname } = useLocation()
+  const [tourOpen, setTourOpen] = useState(
+    () => pathname === '/app' && !localStorage.getItem(TOUR_STORAGE_KEY),
+  )
+  const closeTour = () => {
+    localStorage.setItem(TOUR_STORAGE_KEY, '1')
+    setTourOpen(false)
+  }
 
   const handleLogout = async () => {
     await logout()
@@ -55,11 +67,14 @@ export function AppLayout() {
         <Topbar
           onOpenMenu={() => drawer.current?.showModal()}
           onToggleSidebar={() => setCollapsed((c) => !c)}
+          onStartTour={() => setTourOpen(true)}
         />
         <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
           <Outlet />
         </main>
       </div>
+
+      {tourOpen && <Tour onClose={closeTour} />}
     </div>
   )
 }

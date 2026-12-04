@@ -52,6 +52,22 @@ export function seedDemoApplications() {
   })
 }
 
+export function seedDemoMatches(jobs: { id: string; title: string }[]) {
+  return seedDemoSavedSearches().flatMap((search) =>
+    jobs
+      .filter((job) => job.title.includes(search.query))
+      .slice(0, 3)
+      .map((job, i) => ({
+        id: `${search.id}-match-${i}`,
+        savedSearchId: search.id,
+        userId: DEMO_USER_ID,
+        jobId: job.id,
+        seen: i > 0,
+        createdAt: daysFromNow(-1),
+      })),
+  )
+}
+
 export function seedDemoSavedSearches() {
   return [
     ['demo-search-1', 'React roles', 'React'],

@@ -1,55 +1,71 @@
-import { useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { ExternalLink } from 'lucide-react'
-import { Button } from '../components/forms/Button'
-import { useCreateApplicationMutation, useGetJobQuery } from '../api/appApi'
+import { Link, useParams } from 'react-router-dom'
+import { ArrowLeft, ExternalLink } from 'lucide-react'
+import { SaveJobButton } from '../components/jobs/SaveJobButton'
+import { Card } from '../components/ui/Card'
+import { CompanyAvatar } from '../components/ui/CompanyAvatar'
+import { EmptyState } from '../components/ui/EmptyState'
+import { Skeleton } from '../components/ui/Skeleton'
+import { useGetJobQuery } from '../api/appApi'
+import { formatSalary, postedAgo } from '../lib/format'
 
 export function JobDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { data: job, isLoading, isError } = useGetJobQuery(id!)
-  const [createApplication, { isLoading: isSaving }] = useCreateApplicationMutation()
-  const [saved, setSaved] = useState(false)
 
-  if (isLoading) return <p className="text-muted">Loading…</p>
-  if (isError || !job) return <p className="text-accent-text">Job not found.</p>
+  if (isLoading) return <Skeleton className="h-64" />
+  if (isError || !job) return <EmptyState title="Job not found" message="It may no longer be listed." />
 
-  const onSave = async () => {
-    const result = await createApplication({ jobId: job.id })
-      .unwrap()
-      .catch(() => null)
-    if (result) setSaved(true)
-  }
+  const facts = [
+    ['Location', job.location],
+    ['Work style', job.remote ? 'Remote' : 'On-site'],
+    ['Salary', formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency) ?? 'Not listed'],
+    ['Listed', postedAgo(job.postedAt)],
+  ]
 
   return (
     <div>
-      <h1 className="font-display mb-2 text-2xl font-semibold">{job.title}</h1>
-      <p className="mb-6 text-muted">
-        {job.company} · {job.location}
-        {job.remote ? ' · Remote' : ''}
-      </p>
+      <Link to="/app/jobs" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-white">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to search
+      </Link>
+      <div className="mb-6 flex items-center gap-3">
+        <CompanyAvatar name={job.company} />
+        <div>
+          <h1 className="font-display text-2xl font-semibold">{job.title}</h1>
+          <p className="text-sm text-muted">{job.company}</p>
+        </div>
+      </div>
 
-      <Button
-        variant="secondary"
-        fullWidth={false}
-        disabled={saved}
-        isLoading={isSaving}
-        onClick={onSave}
-        className="mb-6"
-      >
-        {saved ? 'Saved to pipeline' : 'Save to pipeline'}
-      </Button>
-
-      <p className="mb-6 whitespace-pre-line text-zinc-300">{job.description}</p>
-
-      <a
-        href={job.sources[0]?.url}
-        target="_blank"
-        rel="noreferrer"
-        className="inline-flex items-center gap-1 text-sm text-accent-text hover:underline"
-      >
-        View original listing on {job.sources[0]?.source}
-        <ExternalLink className="h-3 w-3" />
-      </a>
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_18rem]">
+        <Card title="About the role">
+          <p className="text-sm leading-relaxed whitespace-pre-line text-zinc-300">{job.description}</p>
+        </Card>
+        <Card className="lg:sticky lg:top-20">
+          <dl className="mb-5 space-y-3 text-sm">
+            {facts.map(([term, value]) => (
+              <div key={term} className="flex justify-between gap-3">
+                <dt className="text-muted">{term}</dt>
+                <dd className="text-right">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <SaveJobButton jobId={job.id} />
+          <ul className="mt-4 space-y-2 border-t border-border pt-4">
+            {job.sources.map((source) => (
+              <li key={source.source}>
+                <a
+                  href={source.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-sm text-accent-text hover:underline"
+                >
+                  View original listing on {source.source}
+                  <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
     </div>
   )
 }

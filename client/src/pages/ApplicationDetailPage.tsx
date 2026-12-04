@@ -1,96 +1,140 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
+import { ArrowLeft, ExternalLink } from 'lucide-react'
 import { TextField } from '../components/forms/TextField'
 import { Button } from '../components/forms/Button'
+import { MoveSelect } from '../components/pipeline/MoveSelect'
+import { StageStepper } from '../components/pipeline/StageStepper'
+import { Card } from '../components/ui/Card'
+import { CompanyAvatar } from '../components/ui/CompanyAvatar'
+import { EmptyState } from '../components/ui/EmptyState'
+import { Skeleton } from '../components/ui/Skeleton'
+import { StatusBadge } from '../components/ui/StatusBadge'
 import {
   useAddApplicationNoteMutation,
   useGetApplicationQuery,
   useUpdateApplicationMutation,
 } from '../api/appApi'
-
-const noteSchema = z.object({ text: z.string().min(1, 'Note cannot be empty') })
-type NoteValues = z.infer<typeof noteSchema>
+import { addNoteRequestSchema, type AddNoteRequest } from '../api/contract'
+import { formatDate } from '../lib/format'
 
 export function ApplicationDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { data: application, isLoading, isError } = useGetApplicationQuery(id!)
-  const [updateApplication] = useUpdateApplicationMutation()
+  const [updateApplication, { isLoading: isSavingDate }] = useUpdateApplicationMutation()
   const [addNote, { isLoading: isAddingNote }] = useAddApplicationNoteMutation()
   const [followUpAt, setFollowUpAt] = useState('')
 
-  const { register, handleSubmit, reset } = useForm<NoteValues>({
-    resolver: zodResolver(noteSchema),
-  })
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<AddNoteRequest>({ resolver: zodResolver(addNoteRequestSchema) })
 
   useEffect(() => {
-    if (application?.followUpAt) setFollowUpAt(application.followUpAt.slice(0, 10))
+    setFollowUpAt(application?.followUpAt?.slice(0, 10) ?? '')
   }, [application?.followUpAt])
 
-  if (isLoading) return <p className="text-muted">Loading…</p>
-  if (isError || !application) return <p className="text-accent-text">Application not found.</p>
+  if (isLoading) return <Skeleton className="h-64" />
+  if (isError || !application) {
+    return <EmptyState title="Application not found" message="It may have been removed." />
+  }
 
-  const onAddNote = async (values: NoteValues) => {
+  const onAddNote = async (values: AddNoteRequest) => {
     const result = await addNote({ id: application.id, text: values.text })
       .unwrap()
       .catch(() => null)
-    if (result) reset()
-  }
-
-  const onSaveFollowUp = () => {
-    updateApplication({ id: application.id, patch: { followUpAt: followUpAt || null } })
+    if (result) reset({ text: '' })
   }
 
   return (
-    <div>
-      <h1 className="font-display mb-2 text-2xl font-semibold">{application.title}</h1>
-      <p className="mb-6 text-muted">
-        {application.company} · {application.location}
-      </p>
+    <div className="space-y-4">
+      <Link to="/app/pipeline" className="inline-flex items-center gap-1 text-sm text-muted hover:text-white">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back to pipeline
+      </Link>
 
-      <div className="mb-8 rounded-xl border border-white/10 bg-white/[0.02] p-5">
-        <h2 className="font-display mb-3 text-sm font-semibold">Status history</h2>
-        <ul className="space-y-1 text-sm text-muted">
-          {application.statusHistory.map((entry, i) => (
-            <li key={i}>
-              {entry.from ? `${entry.from} → ${entry.to}` : `Created as ${entry.to}`} —{' '}
-              {new Date(entry.at).toLocaleDateString()}
-            </li>
-          ))}
-        </ul>
-      </div>
+      <Card>
+        <div className="mb-5 flex flex-wrap items-start gap-3">
+          <CompanyAvatar name={application.company} />
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-2xl font-semibold">{application.title}</h1>
+            <p className="text-sm text-muted">
+              {application.company}
+              {application.location ? ` · ${application.location}` : ''}
+            </p>
+            {application.url && (
+              <a
+                href={application.url}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-1 inline-flex items-center gap-1 text-xs text-accent-text hover:underline"
+              >
+                View original listing <ExternalLink className="h-3 w-3" aria-hidden="true" />
+              </a>
+            )}
+          </div>
+          <div className="flex items-center gap-3">
+            <StatusBadge status={application.status} />
+            <MoveSelect application={application} />
+          </div>
+        </div>
+        <StageStepper application={application} />
+      </Card>
 
-      <div className="mb-8 flex items-end gap-3">
-        <TextField
-          label="Follow-up date"
-          id="followUpAt"
-          type="date"
-          value={followUpAt}
-          onChange={(e) => setFollowUpAt(e.target.value)}
-        />
-        <Button variant="secondary" fullWidth={false} onClick={onSaveFollowUp}>
-          Save
-        </Button>
-      </div>
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_20rem]">
+        <Card title="Notes">
+          {application.notes.length === 0 && <p className="mb-4 text-sm text-muted">No notes yet.</p>}
+          <ul className="mb-4 space-y-2">
+            {application.notes.map((note) => (
+              <li key={note.at} className="rounded-lg border border-border bg-bg p-3 text-sm">
+                <p>{note.text}</p>
+                <p className="mt-1 text-xs text-muted">{formatDate(note.at)}</p>
+              </li>
+            ))}
+          </ul>
+          <form onSubmit={handleSubmit(onAddNote)} noValidate>
+            <TextField label="Add a note" id="note" error={errors.text?.message} {...register('text')} />
+            <Button type="submit" fullWidth={false} isLoading={isAddingNote}>
+              Add note
+            </Button>
+          </form>
+        </Card>
 
-      <div>
-        <h2 className="font-display mb-3 text-sm font-semibold">Notes</h2>
-        <ul className="mb-4 space-y-2">
-          {application.notes.map((note, i) => (
-            <li key={i} className="rounded-lg border border-white/10 bg-white/[0.02] p-3 text-sm">
-              {note.text}
-              <span className="ml-2 text-xs text-muted">{new Date(note.at).toLocaleDateString()}</span>
-            </li>
-          ))}
-        </ul>
-        <form onSubmit={handleSubmit(onAddNote)} className="flex items-end gap-3" noValidate>
-          <TextField label="Add a note" id="note" {...register('text')} />
-          <Button type="submit" fullWidth={false} isLoading={isAddingNote}>
-            Add
-          </Button>
-        </form>
+        <div className="space-y-4">
+          <Card title="Follow-up">
+            <TextField
+              label="Follow-up date"
+              id="followUpAt"
+              type="date"
+              value={followUpAt}
+              onChange={(e) => setFollowUpAt(e.target.value)}
+            />
+            <Button
+              variant="secondary"
+              isLoading={isSavingDate}
+              onClick={() =>
+                updateApplication({ id: application.id, patch: { followUpAt: followUpAt || null } })
+              }
+            >
+              Save date
+            </Button>
+          </Card>
+          <Card title="Status history">
+            <ol className="space-y-4 border-l border-border pl-4">
+              {[...application.statusHistory].reverse().map((entry) => (
+                <li key={`${entry.to}-${entry.at}`} className="text-sm">
+                  <StatusBadge status={entry.to} />
+                  <p className="mt-1 text-xs text-muted">
+                    {entry.from ? `From ${entry.from}` : 'Created'} · {formatDate(entry.at)}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        </div>
       </div>
     </div>
   )

@@ -3,6 +3,10 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { TextField } from '../components/forms/TextField'
 import { Button } from '../components/forms/Button'
+import { Card } from '../components/ui/Card'
+import { EmptyState } from '../components/ui/EmptyState'
+import { PageHeader } from '../components/ui/PageHeader'
+import { Skeleton } from '../components/ui/Skeleton'
 import { savedSearchInputSchema, type SavedSearch, type SavedSearchInput } from '../api/contract'
 import {
   useCreateSavedSearchMutation,
@@ -41,7 +45,10 @@ function MatchesList({ savedSearchId }: { savedSearchId: string }) {
         </button>
       )}
       {matches.map((match) => (
-        <div key={match.id} className="rounded-lg border border-white/10 bg-black p-2 text-xs">
+        <div key={match.id} className="flex items-center gap-2 rounded-lg border border-border bg-bg p-2 text-xs">
+          {!match.seen && (
+            <span className="rounded-full bg-accent px-2 py-0.5 font-semibold text-black">New</span>
+          )}
           <span className={match.seen ? 'text-muted' : 'text-white'}>
             {match.job.title} · {match.job.company}
           </span>
@@ -86,9 +93,10 @@ export function SavedSearchesPage() {
 
   return (
     <div>
-      <h1 className="font-display mb-6 text-2xl font-semibold">Saved searches</h1>
+      <PageHeader title="Saved searches" subtitle="Keep a search and review its new matches." />
 
-      <form onSubmit={handleSubmit(onSubmit)} className="mb-8 grid gap-4 sm:grid-cols-2" noValidate>
+      <Card title={editingId ? 'Edit search' : 'New search'} className="mb-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="grid gap-x-4 sm:grid-cols-2" noValidate>
         <TextField label="Name" id="name" error={errors.name?.message} {...register('name')} />
         <TextField label="Keywords" id="query" error={errors.query?.message} {...register('query')} />
         <TextField label="Location" id="location" {...register('location')} />
@@ -104,14 +112,17 @@ export function SavedSearchesPage() {
           {editingId ? 'Save changes' : 'Create saved search'}
         </Button>
       </form>
+      </Card>
 
-      {isLoading && <p className="text-muted">Loading…</p>}
+      {isLoading && <Skeleton className="h-32" />}
       {isError && <p className="text-accent-text">Could not load saved searches.</p>}
-      {savedSearches?.length === 0 && <p className="text-muted">No saved searches yet.</p>}
+      {savedSearches?.length === 0 && (
+        <EmptyState title="No saved searches yet" message="Create one above to start collecting matches." />
+      )}
 
-      <div className="space-y-4">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         {savedSearches?.map((search) => (
-          <div key={search.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-5">
+          <div key={search.id} className="rounded-xl border border-border bg-surface p-5">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-display font-semibold">{search.name}</h2>

@@ -1,64 +1,82 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useListApplicationsQuery, useUpdateApplicationMutation } from '../api/appApi'
-import { ALLOWED_TRANSITIONS, APPLICATION_STATUSES, type ApplicationStatus } from '../lib/applicationStatus'
+import { ALL_APPLICATIONS, useListApplicationsQuery } from '../api/appApi'
+import { ApplicationTable } from '../components/pipeline/ApplicationTable'
+import { Board } from '../components/pipeline/Board'
+import { EmptyState } from '../components/ui/EmptyState'
+import { PageHeader } from '../components/ui/PageHeader'
+import { Skeleton } from '../components/ui/Skeleton'
+
+const VIEWS = ['board', 'table'] as const
 
 export function PipelineBoardPage() {
-  const { data, isLoading, isError } = useListApplicationsQuery()
-  const [updateApplication] = useUpdateApplicationMutation()
-
-  if (isLoading) return <p className="text-muted">Loading…</p>
-  if (isError) return <p className="text-accent-text">Could not load your pipeline.</p>
+  const { data, isLoading, isError } = useListApplicationsQuery(ALL_APPLICATIONS)
+  const [view, setView] = useState<(typeof VIEWS)[number]>('board')
+  const [filter, setFilter] = useState('')
 
   const applications = data?.data ?? []
-  if (applications.length === 0) {
-    return <p className="text-muted">No applications yet. Save a job to get started.</p>
-  }
+  const visible = applications.filter((a) =>
+    `${a.title} ${a.company}`.toLowerCase().includes(filter.trim().toLowerCase()),
+  )
 
   return (
     <div>
-      <h1 className="font-display mb-6 text-2xl font-semibold">Pipeline</h1>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:grid-cols-7">
-        {APPLICATION_STATUSES.map((status) => {
-          const items = applications.filter((a) => a.status === status)
-          return (
-            <div key={status} className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
-              <h2 className="mb-3 text-xs font-bold tracking-wide text-muted uppercase">
-                {status} ({items.length})
-              </h2>
-              <div className="space-y-3">
-                {items.map((app) => (
-                  <div key={app.id} className="rounded-lg border border-white/10 bg-black p-3">
-                    <Link
-                      to={`/app/applications/${app.id}`}
-                      className="text-sm font-medium hover:text-accent"
-                    >
-                      {app.title}
-                    </Link>
-                    <p className="mb-2 text-xs text-muted">{app.company}</p>
-                    <select
-                      value={app.status}
-                      onChange={(e) =>
-                        updateApplication({
-                          id: app.id,
-                          patch: { status: e.target.value as ApplicationStatus },
-                        })
-                      }
-                      className="w-full rounded border border-white/10 bg-white/5 px-2 py-1 text-xs text-white"
-                    >
-                      <option value={app.status}>{app.status}</option>
-                      {ALLOWED_TRANSITIONS[app.status].map((next) => (
-                        <option key={next} value={next}>
-                          {next}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ))}
-              </div>
+      <PageHeader
+        title="Pipeline"
+        subtitle="Every application and the stage it is in."
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <input
+              type="search"
+              aria-label="Filter applications"
+              placeholder="Filter by role or company"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              className="rounded-lg border border-border bg-white/5 px-3 py-1.5 text-sm placeholder:text-zinc-500"
+            />
+            <div
+              data-tour="view"
+              role="group"
+              aria-label="View"
+              className="flex rounded-lg border border-border p-0.5"
+            >
+              {VIEWS.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={view === v}
+                  onClick={() => setView(v)}
+                  className={`rounded-md px-3 py-1 text-sm capitalize ${
+                    view === v ? 'bg-accent font-semibold text-black' : 'text-muted hover:text-white'
+                  }`}
+                >
+                  {v}
+                </button>
+              ))}
             </div>
-          )
-        })}
-      </div>
+          </div>
+        }
+      />
+
+      {isLoading && <Skeleton className="h-96" />}
+      {isError && <EmptyState title="Could not load your pipeline" message="Please try again." />}
+      {data && applications.length === 0 && (
+        <EmptyState
+          title="Your pipeline is empty"
+          message="Save a job to get started."
+          action={
+            <Link to="/app/jobs" className="text-sm text-accent-text underline">
+              Search jobs
+            </Link>
+          }
+        />
+      )}
+      {applications.length > 0 &&
+        (view === 'board' ? (
+          <Board applications={visible} />
+        ) : (
+          <ApplicationTable applications={visible} />
+        ))}
     </div>
   )
 }
