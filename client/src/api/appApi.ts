@@ -74,8 +74,16 @@ export const appApi = createApi({
       query: (params) => ({ url: '/applications', params: params ?? undefined }),
       providesTags: ['Applications'],
     }),
-    createApplication: builder.mutation<Application, CreateApplicationRequest>({
-      query: (body) => ({ url: '/applications', method: 'POST', body }),
+    createApplication: builder.mutation<
+      Application,
+      CreateApplicationRequest & { idempotencyKey?: string }
+    >({
+      query: ({ idempotencyKey, ...body }) => ({
+        url: '/applications',
+        method: 'POST',
+        body,
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+      }),
       invalidatesTags: ['Applications'],
     }),
     getApplication: builder.query<Application, string>({

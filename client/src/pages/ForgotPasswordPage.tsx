@@ -7,6 +7,7 @@ import { AuthCard } from '../components/auth/AuthCard'
 import { TextField } from '../components/forms/TextField'
 import { Button } from '../components/forms/Button'
 import { useForgotPasswordMutation } from '../api/authApi'
+import { getErrorMessage } from '../api/errors'
 
 const forgotPasswordSchema = z.object({ email: z.string().email('Enter a valid email') })
 type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>
@@ -14,6 +15,7 @@ type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>
 export function ForgotPasswordPage() {
   const [forgotPassword, { isLoading }] = useForgotPasswordMutation()
   const [submitted, setSubmitted] = useState(false)
+  const [limited, setLimited] = useState('')
   const [devResetToken, setDevResetToken] = useState<string | null>(null)
 
   const {
@@ -25,9 +27,13 @@ export function ForgotPasswordPage() {
   const onSubmit = async (values: ForgotPasswordValues) => {
     // Always show the same confirmation whether or not the account exists — no
     // enumeration, per CLAUDE.md. Even a hard failure here still shows success.
-    const result = await forgotPassword(values)
-      .unwrap()
-      .catch(() => null)
+    // The one exception is the rate limit, which depends on the caller and not the account.
+    setLimited('')
+    const { data: result, error } = await forgotPassword(values)
+    if (error && 'status' in error && error.status === 429) {
+      setLimited(getErrorMessage(error, 'Too many attempts. Try again later.'))
+      return
+    }
     setDevResetToken(result?.devResetToken ?? null)
     setSubmitted(true)
   }
@@ -72,6 +78,11 @@ export function ForgotPasswordPage() {
           error={errors.email?.message}
           {...register('email')}
         />
+        {limited && (
+          <p role="alert" className="mb-4 text-sm text-accent-text">
+            {limited}
+          </p>
+        )}
         <Button type="submit" isLoading={isLoading}>
           Send reset link
         </Button>

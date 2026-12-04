@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { Router, type RequestHandler } from 'express'
 import { requireAuth } from '../../middleware/auth.js'
 import { validateBody } from '../../middleware/validate.js'
 import type { ApplicationDocument } from './application.model.js'
@@ -27,7 +27,7 @@ const toResponse = (a: ApplicationDocument) => ({
   updatedAt: a.updatedAt.toISOString(),
 })
 
-export function applicationRoutes(jwtSecret: string) {
+export function applicationRoutes(jwtSecret: string, once: RequestHandler) {
   const router = Router()
   router.use('/applications', requireAuth(jwtSecret))
 
@@ -40,7 +40,7 @@ export function applicationRoutes(jwtSecret: string) {
     res.json({ data: page.applications.map(toResponse), nextCursor: page.nextCursor })
   })
 
-  router.post('/applications', validateBody(createSchema), async (req, res) => {
+  router.post('/applications', validateBody(createSchema), once, async (req, res) => {
     const { application, created } = await service.createApplication(res.locals.userId, req.body)
     res.status(created ? 201 : 200).json(toResponse(application))
   })

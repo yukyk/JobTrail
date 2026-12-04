@@ -43,6 +43,9 @@ A running log of non-obvious decisions and why they were made, added per phase (
 | 35 | A partial unique index on `{userId, jobId}` makes saving idempotent | The database guarantees it even for simultaneous requests | Checking before inserting |
 | 36 | Another user's application returns 404, not 403 | Does not confirm that the record exists | 403 |
 | 37 | Keywords must start a word in the title or company name | Matching descriptions returned unrelated jobs, listed by date | A text index over title, company and description |
+| 38 | Fixed-window rate limits in Redis that fail open | One counter per window is easy to explain, and a Redis outage does not lock users out | A sliding window; failing closed |
+| 39 | `Idempotency-Key` stores a body hash and the response; if Redis is down the check is skipped, so only saved jobs (unique index) stay protected | Retries are safe without a database table | Relying on the client not to retry |
+| 40 | A new or changed saved search matches only jobs already stored | Instant, and spends no provider calls; the daily run is M5 | Fetching providers inside the request |
 
 ## Backend layout
 

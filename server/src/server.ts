@@ -21,6 +21,7 @@ const app = createApp({
   logger,
   allowedOrigins,
   checks: { mongo: pingMongo, redis: () => redis.ping() },
+  cache,
   auth: {
     jwtSecret: env.JWT_ACCESS_SECRET,
     accessTtl: env.JWT_ACCESS_TTL,
@@ -31,7 +32,7 @@ const app = createApp({
     clientOrigin: allowedOrigins[0],
     sendMail: createMailer(env, logger),
   },
-  jobs: { cache, providers: createProviders(env, cache) },
+  jobs: { providers: createProviders(env, cache) },
 })
 
 const server = app.listen(env.PORT, (error) => {

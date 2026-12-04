@@ -54,6 +54,7 @@ const appWith = (...providers: JobProvider[]) =>
     logger: createLogger('silent'),
     allowedOrigins: ['http://localhost:5173'],
     checks: { mongo: async () => {}, redis: async () => {} },
+    cache: memoryCache(),
     auth: {
       jwtSecret: secret,
       accessTtl: '15m',
@@ -62,7 +63,7 @@ const appWith = (...providers: JobProvider[]) =>
       clientOrigin: 'http://localhost:5173',
       sendMail: async () => {},
     },
-    jobs: { cache: memoryCache(), providers },
+    jobs: { providers },
   })
 
 const get = (app: ReturnType<typeof appWith>, path: string) =>

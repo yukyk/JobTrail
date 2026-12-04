@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -32,6 +32,8 @@ const FIELDS = [
 export function AddApplicationForm({ onDone }: { onDone: () => void }) {
   const [createApplication, { isLoading }] = useCreateApplicationMutation()
   const [failure, setFailure] = useState('')
+  // Retrying the same details reuses the key, so the server cannot add the job twice.
+  const attempt = useRef({ details: '', key: '' })
   const {
     register,
     handleSubmit,
@@ -44,18 +46,23 @@ export function AddApplicationForm({ onDone }: { onDone: () => void }) {
 
   const onSubmit = async ({ title, company, location, url }: Values) => {
     setFailure('')
+    const details = JSON.stringify([title, company, location, url])
+    if (attempt.current.details !== details) {
+      attempt.current = { details, key: crypto.randomUUID() }
+    }
     const result = await createApplication({
       title,
       company,
       location: location || undefined,
       url: url || undefined,
+      idempotencyKey: attempt.current.key,
     })
     if (!result.error) return onDone()
 
     const parsed = errorShapeSchema.safeParse('data' in result.error ? result.error.data : null)
-    const details = parsed.success ? parsed.data.error.details : undefined
-    if (details) {
-      details.forEach((d) => setError(d.field as keyof Values, { message: d.message }))
+    const fields = parsed.success ? parsed.data.error.details : undefined
+    if (fields) {
+      fields.forEach((d) => setError(d.field as keyof Values, { message: d.message }))
     } else {
       setFailure('Could not add this application. Please try again.')
     }

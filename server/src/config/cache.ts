@@ -6,6 +6,7 @@ export interface Cache {
   set(key: string, value: string, ttlSeconds: number): Promise<void>
   setIfAbsent(key: string, value: string, ttlSeconds: number): Promise<boolean>
   increment(key: string, ttlSeconds: number): Promise<number>
+  delete(key: string): Promise<void>
 }
 
 export function redisCache(redis: Redis): Cache {
@@ -16,6 +17,9 @@ export function redisCache(redis: Redis): Cache {
     },
     async setIfAbsent(key, value, ttl) {
       return (await redis.set(key, value, 'EX', ttl, 'NX')) === 'OK'
+    },
+    async delete(key) {
+      await redis.del(key)
     },
     async increment(key, ttl) {
       const count = await redis.incr(key)

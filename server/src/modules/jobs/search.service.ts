@@ -37,7 +37,7 @@ function keywordFilter(q: string) {
   })
 }
 
-async function findIds({ q, location, remote, sources }: SearchQuery) {
+export async function findIds({ q, location, remote, sources }: SearchQuery) {
   const jobs = await Job.find({
     ...(q && { $and: keywordFilter(q) }),
     // Escaped so user input is matched literally, never run as a pattern.

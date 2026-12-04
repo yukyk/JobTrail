@@ -16,6 +16,7 @@ import {
   useMarkMatchesSeenMutation,
   useUpdateSavedSearchMutation,
 } from '../api/appApi'
+import { getErrorMessage } from '../api/errors'
 
 const EMPTY_VALUES: SavedSearchInput = {
   name: '',
@@ -69,6 +70,7 @@ export function SavedSearchesPage() {
   const [updateSavedSearch] = useUpdateSavedSearchMutation()
   const [deleteSavedSearch] = useDeleteSavedSearchMutation()
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [failure, setFailure] = useState('')
 
   const {
     register,
@@ -81,16 +83,16 @@ export function SavedSearchesPage() {
   })
 
   const onSubmit = async (values: SavedSearchInput) => {
-    if (editingId) {
-      await updateSavedSearch({ id: editingId, patch: values })
-        .unwrap()
-        .catch(() => null)
-      setEditingId(null)
-    } else {
-      await createSavedSearch(values)
-        .unwrap()
-        .catch(() => null)
+    setFailure('')
+    const { error } = editingId
+      ? await updateSavedSearch({ id: editingId, patch: values })
+      : await createSavedSearch(values)
+    // On failure the form keeps what was typed.
+    if (error) {
+      setFailure(getErrorMessage(error, 'Could not save this search. Please try again.'))
+      return
     }
+    setEditingId(null)
     reset(EMPTY_VALUES)
   }
 
@@ -121,6 +123,11 @@ export function SavedSearchesPage() {
               <input type="checkbox" {...register('notifyEmail')} /> Notify by email
             </label>
           </div>
+          {failure && (
+            <p role="alert" className="mb-3 text-sm text-accent-text sm:col-span-2">
+              {failure}
+            </p>
+          )}
           <Button type="submit" fullWidth={false} className="sm:col-span-2">
             {editingId ? 'Save changes' : 'Create saved search'}
           </Button>

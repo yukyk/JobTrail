@@ -14,6 +14,7 @@ const appWith = (redis: () => Promise<unknown>) =>
     logger: createLogger('silent'),
     allowedOrigins: ['http://localhost:5173'],
     checks: { mongo: up, redis },
+    cache: memoryCache(),
     auth: {
       jwtSecret: 'unused-in-these-tests',
       accessTtl: '15m',
@@ -22,7 +23,7 @@ const appWith = (redis: () => Promise<unknown>) =>
       clientOrigin: 'http://localhost:5173',
       sendMail: async () => {},
     },
-    jobs: { cache: memoryCache(), providers: [] },
+    jobs: { providers: [] },
   })
 
 test('health is 200 when Mongo and Redis respond', async () => {

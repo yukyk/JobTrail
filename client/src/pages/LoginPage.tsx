@@ -61,7 +61,11 @@ export function LoginPage() {
 
   const onResend = async () => {
     if (!unverifiedEmail) return
-    await resendVerification({ email: unverifiedEmail }).catch(() => {})
+    const { error } = await resendVerification({ email: unverifiedEmail })
+    if (error) {
+      setFormError(getErrorMessage(error, 'Could not send the email. Please try again.'))
+      return
+    }
     setResendSent(true)
   }
 

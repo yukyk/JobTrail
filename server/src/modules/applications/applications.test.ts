@@ -19,6 +19,7 @@ const app = createApp({
   logger: createLogger('silent'),
   allowedOrigins: ['http://localhost:5173'],
   checks: { mongo: async () => {}, redis: async () => {} },
+  cache: memoryCache(),
   auth: {
     jwtSecret: secret,
     accessTtl: '15m',
@@ -27,7 +28,7 @@ const app = createApp({
     clientOrigin: 'http://localhost:5173',
     sendMail: async () => {},
   },
-  jobs: { cache: memoryCache(), providers: [] },
+  jobs: { providers: [] },
 })
 
 function client(userId: string) {
@@ -161,4 +162,22 @@ test('input is validated, including unsafe links', async () => {
   await alice.post({ company: 'No title' }).expect(400)
   await alice.post({ jobId: 'cccccccccccccccccccccccc' }).expect(404)
   await request(app).get('/api/v1/applications').expect(401)
+})
+
+test('a repeated request with the same key creates one application', async () => {
+  const send = (body: object) => alice.post(body).set('Idempotency-Key', 'key-1')
+
+  const first = await send(manual).expect(201)
+  const repeat = await send(manual).expect(201)
+  const different = await send({ ...manual, title: 'Other' }).expect(422)
+
+  expect(repeat.body).toEqual(first.body)
+  expect(different.body.error.code).toBe('IDEMPOTENCY_MISMATCH')
+  expect(await Application.countDocuments()).toBe(1)
+})
+
+test('a failed request does not use up its key', async () => {
+  const body = { jobId: 'cccccccccccccccccccccccc' }
+  await alice.post(body).set('Idempotency-Key', 'key-2').expect(404)
+  await alice.post(body).set('Idempotency-Key', 'key-2').expect(404)
 })

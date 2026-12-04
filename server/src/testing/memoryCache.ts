@@ -13,6 +13,9 @@ export function memoryCache(): Cache {
       store.set(key, value)
       return true
     },
+    delete: async (key) => {
+      store.delete(key)
+    },
     increment: async (key) => {
       const next = Number(store.get(key) ?? 0) + 1
       store.set(key, String(next))

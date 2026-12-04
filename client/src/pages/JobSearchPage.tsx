@@ -9,6 +9,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useLazySearchJobsQuery } from '../api/appApi'
+import { getErrorMessage } from '../api/errors'
 import type { Job } from '../api/contract'
 
 const SOURCES = ['adzuna', 'remotive', 'arbeitnow']
@@ -37,7 +38,7 @@ export function JobSearchPage() {
     resolver: zodResolver(searchFormSchema),
     defaultValues: { q: '', location: '', remote: false, sources: [] },
   })
-  const [triggerSearch, { isFetching, isError }] = useLazySearchJobsQuery()
+  const [triggerSearch, { isFetching, isError, error }] = useLazySearchJobsQuery()
   const [results, setResults] = useState<Job[]>([])
   const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -142,7 +143,9 @@ export function JobSearchPage() {
               </p>
             )}
             {isError && (
-              <p className="mb-3 text-sm text-accent-text">Search failed. Please try again.</p>
+              <p className="mb-3 text-sm text-accent-text">
+                {getErrorMessage(error, 'Search failed. Please try again.')}
+              </p>
             )}
             {!loaded && !isError && (
               <div className="space-y-3" role="status" aria-label="Loading jobs">

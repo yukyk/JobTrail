@@ -3,6 +3,7 @@ import type { Logger } from 'pino'
 import type { SendMail } from '../../config/mailer.js'
 import { requireAuth } from '../../middleware/auth.js'
 import { AppError } from '../../middleware/error.js'
+import type { RateLimiter } from '../../middleware/rateLimit.js'
 import { validateBody } from '../../middleware/validate.js'
 import { signAccessToken } from '../../utils/tokens.js'
 import { User } from '../users/user.model.js'
@@ -28,7 +29,7 @@ export interface AuthConfig {
 
 const COOKIE = 'jt_refresh'
 
-export function authRoutes(config: AuthConfig, logger: Logger) {
+export function authRoutes(config: AuthConfig, limit: RateLimiter, logger: Logger) {
   const router = Router()
   const auth = createAuthService({ ...config, logger })
 
@@ -40,6 +41,16 @@ export function authRoutes(config: AuthConfig, logger: Logger) {
     path: '/api/v1/auth',
   }
 
+  const perIp = (name: string) =>
+    limit({ name, max: 5, windowSeconds: 3600, who: (req) => req.ip ?? '' })
+  // Per IP and email, so one person's wrong password does not lock out a whole network.
+  const loginLimit = limit({
+    name: 'login',
+    max: 10,
+    windowSeconds: 900,
+    who: (req) => `${req.ip} ${req.body.email}`,
+  })
+
   const clientInfo = (req: Request) => ({ userAgent: req.get('user-agent'), ip: req.ip })
 
   const sendSession = (res: Response, userId: string, refreshToken: string) => {
@@ -50,7 +61,7 @@ export function authRoutes(config: AuthConfig, logger: Logger) {
     res.json({ accessToken: signAccessToken(userId, config.jwtSecret, config.accessTtl) })
   }
 
-  router.post('/auth/register', validateBody(registerSchema), async (req, res) => {
+  router.post('/auth/register', validateBody(registerSchema), perIp('register'), async (req, res) => {
     await auth.register(req.body)
     res.status(201).json({})
   })
@@ -60,12 +71,12 @@ export function authRoutes(config: AuthConfig, logger: Logger) {
     res.json({})
   })
 
-  router.post('/auth/resend-verification', validateBody(emailSchema), async (req, res) => {
+  router.post('/auth/resend-verification', validateBody(emailSchema), perIp('resend'), async (req, res) => {
     await auth.resendVerification(req.body.email)
     res.json({})
   })
 
-  router.post('/auth/login', validateBody(loginSchema), async (req, res) => {
+  router.post('/auth/login', validateBody(loginSchema), loginLimit, async (req, res) => {
     const userId = await auth.checkCredentials(req.body.email, req.body.password)
     const token = await issueRefreshToken(userId, clientInfo(req), config.refreshTtlDays)
     sendSession(res, userId, token)
@@ -91,7 +102,7 @@ export function authRoutes(config: AuthConfig, logger: Logger) {
     res.json({})
   })
 
-  router.post('/auth/forgot-password', validateBody(emailSchema), async (req, res) => {
+  router.post('/auth/forgot-password', validateBody(emailSchema), perIp('forgot'), async (req, res) => {
     await auth.forgotPassword(req.body.email)
     res.status(202).json({})
   })

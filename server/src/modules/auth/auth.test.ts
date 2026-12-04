@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
 import request from 'supertest'
-import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { createApp } from '../../app.js'
 import { createLogger } from '../../config/logger.js'
 import type { Mail } from '../../config/mailer.js'
@@ -19,6 +19,7 @@ const app = createApp({
   logger: createLogger('silent'),
   allowedOrigins: ['http://localhost:5173'],
   checks: { mongo: async () => {}, redis: async () => {} },
+  cache: memoryCache(),
   auth: {
     jwtSecret: 'test-secret-test-secret-test-secret',
     accessTtl: '15m',
@@ -29,7 +30,7 @@ const app = createApp({
       outbox.push(mail)
     },
   },
-  jobs: { cache: memoryCache(), providers: [] },
+  jobs: { providers: [] },
 })
 
 const user = { name: 'Test User', email: 'test@example.com', password: 'Password123' }
@@ -120,6 +121,20 @@ test('forgot password does not reveal whether an account exists', async () => {
   const unknown = await post('forgot-password', { email: 'nobody@example.com' }).expect(202)
 
   expect(unknown.body).toEqual(known.body)
+})
+
+test('the eleventh login attempt for one email is refused', async () => {
+  // The clock is frozen so the attempts cannot straddle two windows.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  const attempt = (email: string) => post('login', { email, password: 'wrong-password' })
+
+  for (let n = 0; n < 10; n++) await attempt('target@example.com').expect(401)
+  const blocked = await attempt('target@example.com').expect(429)
+  await attempt('someone@example.com').expect(401)
+
+  expect(blocked.body.error.code).toBe('RATE_LIMITED')
+  expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0)
+  vi.useRealTimers()
 })
 
 test('a query operator in place of a string is rejected', async () => {
