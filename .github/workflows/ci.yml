@@ -65,3 +65,8 @@ jobs:
         run: |
           node dist/server.js &
           curl --fail --retry 20 --retry-delay 1 --retry-all-errors http://localhost:4000/api/v1/health
+      - name: Worker starts against real Mongo and Redis
+        run: |
+          timeout 20 node dist/worker.js > worker.log 2>&1 || true
+          cat worker.log
+          grep -q 'Worker started' worker.log

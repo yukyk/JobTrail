@@ -6,6 +6,7 @@ import { createMailer } from './config/mailer.js'
 import { closeMongo, connectMongo, pingMongo } from './config/mongo.js'
 import { createRedis } from './config/redis.js'
 import { createProviders } from './modules/jobs/providers/index.js'
+import { createQueues } from './queues/index.js'
 
 const env = loadEnv()
 const logger = createLogger(env.LOG_LEVEL)
@@ -16,6 +17,7 @@ const redis = createRedis(env.REDIS_URL, logger)
 
 const cache = redisCache(redis)
 const allowedOrigins = env.CLIENT_ORIGIN.split(',').map((origin) => origin.trim())
+const queues = createQueues(env, createMailer(env, logger), logger)
 
 const app = createApp({
   logger,
@@ -30,8 +32,9 @@ const app = createApp({
     secureCookies: env.NODE_ENV === 'production',
     // Email links point at the first allowed origin.
     clientOrigin: allowedOrigins[0],
-    sendMail: createMailer(env, logger),
+    sendMail: queues.sendMail,
   },
+  reminders: queues.reminders,
   jobs: { providers: createProviders(env, cache) },
 })
 
@@ -43,6 +46,7 @@ const server = app.listen(env.PORT, (error) => {
 async function shutdown(signal: string) {
   logger.info(`${signal} received, shutting down`)
   server.close()
+  await queues.close()
   redis.disconnect()
   await closeMongo()
   process.exit(0)

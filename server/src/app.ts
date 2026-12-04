@@ -14,6 +14,7 @@ import { authRoutes, type AuthConfig } from './modules/auth/auth.routes.js'
 import { healthRoutes, type HealthChecks } from './modules/health/health.routes.js'
 import { jobRoutes, type JobsConfig } from './modules/jobs/jobs.routes.js'
 import { savedSearchRoutes } from './modules/savedSearches/savedSearches.routes.js'
+import type { Reminders } from './queues/reminders.js'
 
 interface AppDependencies {
   logger: Logger
@@ -22,10 +23,12 @@ interface AppDependencies {
   cache: Cache
   auth: AuthConfig
   jobs: Omit<JobsConfig, 'cache'>
+  reminders: Reminders
 }
 
 /** Dependencies are passed in, so tests can run the app without Mongo or Redis. */
-export function createApp({ logger, allowedOrigins, checks, cache, auth, jobs }: AppDependencies) {
+export function createApp(dependencies: AppDependencies) {
+  const { logger, allowedOrigins, checks, cache, auth, jobs, reminders } = dependencies
   const app = express()
   const limit = createRateLimiter(cache, logger)
 
@@ -38,7 +41,7 @@ export function createApp({ logger, allowedOrigins, checks, cache, auth, jobs }:
   app.use('/api/v1', healthRoutes(checks))
   app.use('/api/v1', authRoutes(auth, limit, logger))
   app.use('/api/v1', jobRoutes({ ...jobs, cache }, auth.jwtSecret, limit, logger))
-  app.use('/api/v1', applicationRoutes(auth.jwtSecret, idempotent(cache, logger)))
+  app.use('/api/v1', applicationRoutes(auth.jwtSecret, idempotent(cache, logger), reminders))
   app.use('/api/v1', savedSearchRoutes(auth.jwtSecret))
 
   app.use(notFound)

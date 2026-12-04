@@ -1,6 +1,7 @@
 import { Router, type RequestHandler } from 'express'
 import { requireAuth } from '../../middleware/auth.js'
 import { validateBody } from '../../middleware/validate.js'
+import type { Reminders } from '../../queues/reminders.js'
 import type { ApplicationDocument } from './application.model.js'
 import { createSchema, listSchema, noteSchema, updateSchema } from './applications.schemas.js'
 import * as service from './applications.service.js'
@@ -27,7 +28,7 @@ const toResponse = (a: ApplicationDocument) => ({
   updatedAt: a.updatedAt.toISOString(),
 })
 
-export function applicationRoutes(jwtSecret: string, once: RequestHandler) {
+export function applicationRoutes(jwtSecret: string, once: RequestHandler, reminders: Reminders) {
   const router = Router()
   router.use('/applications', requireAuth(jwtSecret))
 
@@ -51,7 +52,11 @@ export function applicationRoutes(jwtSecret: string, once: RequestHandler) {
 
   router.patch('/applications/:id', validateBody(updateSchema), async (req, res) => {
     const id = String(req.params.id)
-    res.json(toResponse(await service.updateApplication(res.locals.userId, id, req.body)))
+    const application = await service.updateApplication(res.locals.userId, id, req.body)
+    if (req.body.followUpAt !== undefined) {
+      await reminders.schedule(application.id, application.followUpAt ?? null)
+    }
+    res.json(toResponse(application))
   })
 
   router.post('/applications/:id/notes', validateBody(noteSchema), async (req, res) => {
@@ -60,7 +65,9 @@ export function applicationRoutes(jwtSecret: string, once: RequestHandler) {
   })
 
   router.delete('/applications/:id', async (req, res) => {
-    await service.removeApplication(res.locals.userId, String(req.params.id))
+    const id = String(req.params.id)
+    await service.removeApplication(res.locals.userId, id)
+    await reminders.cancel(id)
     res.json({})
   })
 

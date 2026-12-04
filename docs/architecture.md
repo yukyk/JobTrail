@@ -49,7 +49,15 @@ A running log of non-obvious decisions and why they were made, added per phase (
 | 41 | Email verification removed; email is used only for password reset (supersedes the verify parts of 17, 18 and 25) | One less step before a user can try the app, and fewer flows to maintain. The cost: someone can register with an address they do not own | Keeping verification but not requiring it at login |
 | 42 | Register returns a session, the same as login | Reuses the login path and saves a step | Redirecting to the login page |
 | 43 | The reset page sends from the submit handler and holds a ref while the request is in flight | The token works once, so a duplicate request would show a false expired-link error. Effects (which StrictMode runs twice) never send it | Relying only on the disabled button |
+| 44 | Background jobs run in a separate worker process | A slow or failing job never blocks a request, and either process can restart alone | Running the workers inside the API |
+| 45 | Rescheduling a reminder removes the old job, then adds one with the same ID | BullMQ ignores an add whose ID exists, and one ID per application means at most one reminder | A new ID each time, leaving old jobs behind |
+| 46 | The reminder worker re-reads the application and compares the follow-up time before sending | A job can be stale: the application may be closed, deleted or rescheduled | Trusting the data stored in the job |
+| 47 | A date-only follow-up that is under a day old is sent at once; older ones are ignored | The date picker means midnight UTC, so choosing today would otherwise do nothing | Skipping every past time |
+| 48 | The daily run adds one job per search, with the date in the job ID | One failure retries alone, and a retried fan-out cannot run a search twice in a day | One big job for all searches |
+| 49 | If the queue is unavailable, email is sent directly | Password reset keeps working without Redis | Failing the request; dropping the email |
+| 50 | Email jobs are deleted once sent, and failed ones after an hour | A reset email holds the raw token, which must not linger in Redis | Keeping job history; queueing only a user ID and creating the token in the worker |
+| 51 | BullMQ uses its own Redis connections | Workers must wait through an outage while the API and cache must fail fast | Sharing the cache connection |
 
 ## Backend layout
 
-The API lives in `server/`. `src/config/` holds env validation, logging and the Mongo and Redis connections, `src/middleware/` the request ID and error handling, and `src/modules/` one folder per feature. The API and the BullMQ worker (M5) run as separate processes. All routes are under `/api/v1`.
+The API lives in `server/`. `src/config/` holds env validation, logging and the Mongo and Redis connections, `src/middleware/` the request ID and error handling, and `src/modules/` one folder per feature. `src/queues/` holds the BullMQ queues and job processors. The API (`server.ts`) adds jobs and the worker (`worker.ts`) runs them, as separate processes. All routes are under `/api/v1`.

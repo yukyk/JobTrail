@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
 import { createApp } from '../../app.js'
+import { fakeReminders } from '../../testing/fakeQueues.js'
 import { createLogger } from '../../config/logger.js'
 import { memoryCache } from '../../testing/memoryCache.js'
 import { signAccessToken } from '../../utils/tokens.js'
@@ -63,6 +64,7 @@ const appWith = (...providers: JobProvider[]) =>
       clientOrigin: 'http://localhost:5173',
       sendMail: async () => {},
     },
+    reminders: fakeReminders(),
     jobs: { providers },
   })
 

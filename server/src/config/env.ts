@@ -23,6 +23,7 @@ const envSchema = z
     ADZUNA_APP_ID: optional,
     ADZUNA_APP_KEY: optional,
     ADZUNA_MONTHLY_BUDGET: z.coerce.number().int().positive().default(800),
+    SAVED_SEARCH_CRON: z.string().default('0 7 * * *'),
   })
   .refine((env) => env.NODE_ENV !== 'production' || env.SMTP_HOST, {
     path: ['SMTP_HOST'],

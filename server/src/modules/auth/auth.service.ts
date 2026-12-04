@@ -20,7 +20,7 @@ interface Dependencies {
 
 export function createAuthService({ sendMail, clientOrigin, logger }: Dependencies) {
   // Not awaited: a slow mail server must not slow the response or reveal that an
-  // account exists. Milestone M5 moves this onto a queue with retries.
+  // account exists. In the running app `sendMail` queues the email, with retries.
   const deliver = (mail: Mail) => {
     sendMail(mail).catch((error) => logger.error({ err: error }, 'Could not send email'))
   }

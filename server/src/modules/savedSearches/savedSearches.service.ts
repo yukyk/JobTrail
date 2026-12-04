@@ -18,7 +18,7 @@ export async function findOwned(userId: string, id: string) {
 export const listSavedSearches = (userId: string) =>
   SavedSearch.find({ userId }).sort({ createdAt: -1 })
 
-/** Matches against jobs already stored; no provider is called. */
+/** Matches against jobs already stored; no provider is called. Returns how many are new. */
 export async function runMatching(search: SavedSearchDocument) {
   const ids = await findIds({
     q: search.get('query') as string,
@@ -26,10 +26,11 @@ export async function runMatching(search: SavedSearchDocument) {
     remote: search.remoteOnly,
     sources: search.sources as Source[],
   })
+  let added = 0
   if (ids.length > 0) {
     const { _id: savedSearchId, userId } = search
     // Oldest first, so the newest job gets the newest match and is listed first.
-    await SearchMatch.bulkWrite(
+    const result = await SearchMatch.bulkWrite(
       ids.reverse().map((jobId) => ({
         updateOne: {
           filter: { savedSearchId, jobId },
@@ -38,9 +39,11 @@ export async function runMatching(search: SavedSearchDocument) {
         },
       })),
     )
+    added = result.upsertedCount
   }
   search.lastRunAt = new Date()
   await search.save()
+  return added
 }
 
 export async function createSavedSearch(userId: string, input: SavedSearchInput) {

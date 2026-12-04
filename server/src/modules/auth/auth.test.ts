@@ -3,6 +3,7 @@ import mongoose from 'mongoose'
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest'
 import { createApp } from '../../app.js'
+import { fakeReminders } from '../../testing/fakeQueues.js'
 import { createLogger } from '../../config/logger.js'
 import type { Mail } from '../../config/mailer.js'
 import { memoryCache } from '../../testing/memoryCache.js'
@@ -31,6 +32,7 @@ const app = createApp({
       outbox.push(mail)
     },
   },
+  reminders: fakeReminders(),
   jobs: { providers: [] },
 })
 

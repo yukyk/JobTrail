@@ -1,6 +1,7 @@
 import request from 'supertest'
 import { expect, test } from 'vitest'
 import { createApp } from './app.js'
+import { fakeReminders } from './testing/fakeQueues.js'
 import { createLogger } from './config/logger.js'
 import { memoryCache } from './testing/memoryCache.js'
 
@@ -23,6 +24,7 @@ const appWith = (redis: () => Promise<unknown>) =>
       clientOrigin: 'http://localhost:5173',
       sendMail: async () => {},
     },
+    reminders: fakeReminders(),
     jobs: { providers: [] },
   })
 

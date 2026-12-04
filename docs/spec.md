@@ -91,13 +91,13 @@ Conventions: JSON only; Zod validates every body, query and param; one error sha
 Invalidation is mostly TTL. This is simple and explainable.
 
 **Saved-search run (BullMQ).**
-A repeatable job (daily) fans out one job per saved search. Each job runs the search flow, inserts `SearchMatch` rows (unique index swallows repeats), and if `notifyEmail` is on, enqueues one digest email. Retries use exponential backoff.
+A repeatable job (daily, `SAVED_SEARCH_CRON`, default 07:00 server time) fans out one job per saved search. Each job runs the search flow, inserts `SearchMatch` rows (unique index swallows repeats), and if `notifyEmail` is on, enqueues one digest email. Retries use exponential backoff.
 
 **Application save (idempotent).**
 Validate, check the `Idempotency-Key` in Redis (replay the stored response if present), insert; if the partial unique index throws a duplicate error, return the existing application with 200. The unique index is the final guarantee; the Redis key is the cheap fast path.
 
 **Follow-up reminders (BullMQ).**
-Setting `followUpAt` enqueues a delayed job with a deterministic job ID (`reminder:{applicationId}`), so rescheduling replaces it. The worker re-checks the status when it fires and skips if the application is already closed.
+Setting `followUpAt` enqueues a delayed job with a deterministic job ID (`reminder-{applicationId}`; BullMQ reserves `:`), so rescheduling replaces it. The worker re-checks the status when it fires and skips if the application is already closed.
 
 **Auth refresh.**
 Cookie token is hashed and looked up. Valid: mark revoked, issue a new token in the same family, store `replacedByHash`. Already revoked: revoke the whole family and return 401.
@@ -108,7 +108,7 @@ Cookie token is hashed and looked up. Valid: mark revoked, issue a new token in 
 - Helmet, CORS with an explicit origin allowlist, Zod on every input, `express-mongo-sanitize` style protection against operator injection.
 - Redis-backed rate limits: login (per IP + email), register, forgot-password, search (per user). 429 with `Retry-After`.
 - No secrets in git; keep `.env.example` current.
-- Redis down: search falls back to the DB or providers; rate limiter fails open with a logged warning; the queue-dependent features degrade (emails delayed). Document this.
+- Redis down: search falls back to the DB or providers; rate limiter fails open with a logged warning; the queue-dependent features degrade: email is sent directly without retries, a follow-up saved during the outage gets no reminder, and the worker waits until Redis returns.
 - Pino structured logs with a request ID on every line; never log tokens or passwords.
 
 ## 8. Stack
@@ -137,7 +137,7 @@ Node.js, Express, TypeScript, MongoDB + Mongoose, Redis (ioredis), BullMQ, Zod, 
 
 ## 10. Config and Docker-readiness
 
-All config comes from env vars, validated by Zod at startup, with no hardcoded hosts. Needed vars: `NODE_ENV`, `PORT`, `MONGODB_URI`, `REDIS_URL`, `JWT_ACCESS_SECRET`, `JWT_ACCESS_TTL`, `REFRESH_TTL_DAYS`, `COOKIE_DOMAIN`, `CLIENT_ORIGIN`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `ADZUNA_MONTHLY_BUDGET`, `LOG_LEVEL`. Keep `.env.example` current.
+All config comes from env vars, validated by Zod at startup, with no hardcoded hosts. Needed vars: `NODE_ENV`, `PORT`, `MONGODB_URI`, `REDIS_URL`, `JWT_ACCESS_SECRET`, `JWT_ACCESS_TTL`, `REFRESH_TTL_DAYS`, `COOKIE_DOMAIN`, `CLIENT_ORIGIN`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `ADZUNA_MONTHLY_BUDGET`, `SAVED_SEARCH_CRON`, `LOG_LEVEL`. Keep `.env.example` current.
 
 ## 11. Suggested structure
 
