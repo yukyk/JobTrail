@@ -25,7 +25,12 @@ const jobSchema = new Schema({
   fetchedAt: { type: Date, required: true },
 })
 
-jobSchema.index({ 'sources.source': 1, 'sources.externalId': 1 }, { unique: true, sparse: true })
+// A sharded collection can only enforce uniqueness on indexes that start with the shard key
+// (dedupeKey), so on a sharded cluster this one cannot be unique. See docs/sharding.md.
+jobSchema.index(
+  { 'sources.source': 1, 'sources.externalId': 1 },
+  { unique: process.env.MONGO_SHARDED !== 'true', sparse: true },
+)
 jobSchema.index({ postedAt: -1, _id: -1 })
 
 export const Job = model('Job', jobSchema)

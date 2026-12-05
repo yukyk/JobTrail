@@ -10,7 +10,6 @@ This is a portfolio project. It runs locally and is not deployed.
 
 - [Why I built it](#why-i-built-it)
 - [Features](#features)
-- [Screenshots](#screenshots)
 - [Tech stack](#tech-stack)
 - [Architecture](#architecture)
 - [How I built it](#how-i-built-it)
@@ -28,9 +27,7 @@ This is a portfolio project. It runs locally and is not deployed.
 
 Job hunting means searching several job boards, seeing the same listing more than once, and losing track of what you applied to and when to follow up. JobTrail puts search and tracking in one place.
 
-> **TODO (author):** add two or three sentences about your own motivation.
-
-I also used it to learn:
+I also wanted to understand the MERN stack and MongoDB better. It only goes part of the way on MongoDB: see [what it uses and what it does not](#how-far-the-mongodb-use-goes). I used it to practise:
 
 - authentication with rotating refresh tokens
 - caching with Redis
@@ -78,17 +75,6 @@ I also used it to learn:
 - Edit the resume version and contact fields from the interface (the API already supports both)
 - Swagger / OpenAPI page
 - Deployment
-
-## Screenshots
-
-> **TODO (author):** replace each placeholder with an image.
-
-| Screen | Placeholder |
-|---|---|
-| Landing page | _screenshot to be added_ |
-| Dashboard | _screenshot to be added_ |
-| Pipeline board | _screenshot to be added_ |
-| Job search | _screenshot to be added_ |
 
 ## Tech stack
 
@@ -178,6 +164,29 @@ The API only adds jobs to the queues. A separate worker process runs them, so a 
 | Application | A copy of the job details, status, history, notes, follow-up date | partial unique `{userId, jobId}`; `{userId, status, updatedAt}`; `{userId, updatedAt, _id}`; `{followUpAt}` (not used by the reminder queue) |
 | SavedSearch | Search criteria and email preference | `{userId, createdAt}` |
 | SearchMatch | A job matched by a saved search, seen or unseen | unique `{savedSearchId, jobId}`; `{savedSearchId, seen, createdAt, _id}` |
+
+### How far the MongoDB use goes
+
+**Used**
+
+- Unique, partial, sparse, compound and TTL indexes.
+- Embedded arrays for notes, status history and job sources.
+- Atomic single-document updates with `findOneAndUpdate`, and batched upserts with `bulkWrite`.
+- One aggregation pipeline: application counts per status.
+
+**Weak spots**
+
+- Keyword and location search use case-insensitive, unanchored regular expressions. An index cannot narrow these down well, so they would slow down as the job collection grows.
+- The dashboard does not use the aggregation endpoint. The browser loads every application and calculates the figures itself.
+- The `{followUpAt}` index is not used by the reminder queue.
+- I have not checked query plans with `explain()` or tested with a large data set.
+
+**Not used**
+
+- Sharding in normal running. I tried it only as a [local two-shard experiment](docs/sharding.md).
+- Replication settings such as read preference or write concern. Nothing beyond the defaults or what the connection string sets.
+- Multi-document transactions.
+- Text indexes or Atlas Search.
 
 More detail is in [docs/architecture.md](docs/architecture.md) and [docs/spec.md](docs/spec.md).
 
@@ -345,8 +354,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 On Windows, from the repository root:
 
 ```bash
-npm run install:all   # first time only
-npm run dev           # Redis, API, worker and client
+npm run dev   # Redis, API, worker and client
 ```
 
 `npm run dev` ([scripts/dev.mjs](scripts/dev.mjs)):
@@ -459,6 +467,8 @@ Entry points: `server/src/server.ts` (API), `server/src/worker.ts` (worker) and 
 
 **What I would do next**
 
+- Measure the main queries with `explain()` on a large sample data set, then improve search and move the dashboard figures into aggregation pipelines.
+- Study replication, and the weak points found in the [sharding experiment](docs/sharding.md).
 - Add resume version and contact to the interface.
 - Find the cause of the Windows test crash.
 - Add an OpenAPI page.
@@ -477,6 +487,6 @@ Each listing names its source and links back to the original. JobTrail uses the 
 
 ## Author and license
 
-> **TODO (author):** add your name and links.
+Built by [yukyk](https://github.com/yukyk).
 
-> **TODO (author):** choose a license and add a `LICENSE` file. No license has been chosen yet, so no permission to reuse the code is granted.
+No license has been chosen, so no permission to reuse the code is granted.

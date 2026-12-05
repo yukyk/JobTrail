@@ -100,6 +100,7 @@ The API also calls the job APIs, when a search misses the cache.
 | 57 | `npm run dev` at the root is a small Node script that starts Redis in WSL, the API, the worker and the client | One command on Windows with no root dependencies, and common failures explained | `concurrently`, which only covers the process output; Docker, which the project leaves for later |
 | 58 | Section links are router links to `/#section`, and the landing page scrolls to the hash | They work from the login pages without reloading the app | Plain `href="/#section"`, which reloads and restores the session again |
 | 59 | Every delete uses one inline confirm component with focus on "Keep" | Consistent, on-theme and safe by default | `window.confirm` |
+| 60 | Sharding stays a local experiment: `MONGO_SHARDED=true` makes the job source index non-unique | MongoDB cannot enforce it on a collection sharded by `dedupeKey`; normal running keeps the guarantee | Dropping uniqueness everywhere; sharding the real database |
 
 ## Backend layout
 

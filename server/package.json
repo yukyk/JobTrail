@@ -11,6 +11,7 @@
     "start:worker": "node --env-file-if-exists=.env dist/worker.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "shard:lab": "tsx scripts/shard-lab.mjs",
     "test": "vitest run --dir src --testTimeout=20000 --hookTimeout=20000"
   },
   "devDependencies": {
