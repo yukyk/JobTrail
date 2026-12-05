@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
-import { ALL_APPLICATIONS, useListApplicationsQuery } from '../../api/appApi'
+import { useListAllApplicationsQuery } from '../../api/appApi'
 import { useAppSelector } from '../../app/hooks'
 import { isClosed } from '../../lib/analytics'
 import { PRODUCT_NAME } from '../../lib/brand'
@@ -15,8 +15,8 @@ interface SidebarProps {
 
 export function Sidebar({ collapsed = false, onNavigate, onLogout }: SidebarProps) {
   const user = useAppSelector((state) => state.auth.user)
-  const { data } = useListApplicationsQuery(ALL_APPLICATIONS)
-  const activeCount = data?.data.filter((a) => !isClosed(a.status)).length ?? 0
+  const { data } = useListAllApplicationsQuery()
+  const activeCount = data?.filter((a) => !isClosed(a.status)).length ?? 0
   const label = collapsed ? 'sr-only' : ''
 
   return (

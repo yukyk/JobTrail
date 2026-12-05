@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ALL_APPLICATIONS, useListApplicationsQuery } from '../api/appApi'
+import { useListAllApplicationsQuery } from '../api/appApi'
 import { Button } from '../components/forms/Button'
 import { AddApplicationForm } from '../components/pipeline/AddApplicationForm'
 import { ApplicationTable } from '../components/pipeline/ApplicationTable'
@@ -12,12 +12,12 @@ import { Skeleton } from '../components/ui/Skeleton'
 const VIEWS = ['board', 'table'] as const
 
 export function PipelineBoardPage() {
-  const { data, isLoading, isError } = useListApplicationsQuery(ALL_APPLICATIONS)
+  const { data, isLoading, isError } = useListAllApplicationsQuery()
   const [view, setView] = useState<(typeof VIEWS)[number]>('board')
   const [filter, setFilter] = useState('')
   const [adding, setAdding] = useState(false)
 
-  const applications = data?.data ?? []
+  const applications = data ?? []
   const visible = applications.filter((a) =>
     `${a.title} ${a.company}`.toLowerCase().includes(filter.trim().toLowerCase()),
   )

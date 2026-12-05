@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import type { Application } from '../../api/contract'
 import type { ApplicationStatus } from '../../lib/applicationStatus'
 import { isClosed } from '../../lib/analytics'
-import { daysSince, formatDate } from '../../lib/format'
+import { daysSince, formatFollowUp, isOverdue } from '../../lib/format'
 import { STATUS_DOT } from '../../lib/statusStyles'
 import { CompanyAvatar } from '../ui/CompanyAvatar'
 import { StatusBadge } from '../ui/StatusBadge'
@@ -15,7 +15,7 @@ function PipelineCard({ application }: { application: Application }) {
   const days = daysSince(history[history.length - 1]?.at ?? application.updatedAt)
   const closed = isClosed(application.status)
   const { followUpAt } = application
-  const overdue = followUpAt ? Date.parse(followUpAt) < Date.now() : false
+  const overdue = followUpAt ? isOverdue(followUpAt) : false
 
   return (
     <li className="space-y-2 rounded-lg border border-border bg-bg p-3">
@@ -43,7 +43,7 @@ function PipelineCard({ application }: { application: Application }) {
             overdue ? 'border-accent text-accent-text' : 'border-border text-muted'
           }`}
         >
-          {overdue ? 'Overdue' : 'Follow up'} · {formatDate(followUpAt)}
+          {overdue ? 'Overdue' : 'Follow up'} · {formatFollowUp(followUpAt)}
         </p>
       )}
       <MoveSelect application={application} />

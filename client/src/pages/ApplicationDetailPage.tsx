@@ -23,7 +23,10 @@ import { formatDate } from '../lib/format'
 export function ApplicationDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { data: application, isLoading, isError } = useGetApplicationQuery(id!)
-  const [updateApplication, { isLoading: isSavingDate }] = useUpdateApplicationMutation()
+  const [
+    updateApplication,
+    { isLoading: isSavingDate, isError: dateFailed, reset: clearDateError },
+  ] = useUpdateApplicationMutation()
   const [addNote, { isLoading: isAddingNote }] = useAddApplicationNoteMutation()
   const [followUpAt, setFollowUpAt] = useState('')
 
@@ -120,8 +123,16 @@ export function ApplicationDetailPage() {
               id="followUpAt"
               type="date"
               value={followUpAt}
-              onChange={(e) => setFollowUpAt(e.target.value)}
+              onChange={(e) => {
+                setFollowUpAt(e.target.value)
+                clearDateError()
+              }}
             />
+            {dateFailed && (
+              <p role="alert" className="mb-3 text-sm text-accent-text">
+                Could not save the date. Please try again.
+              </p>
+            )}
             <Button
               variant="secondary"
               isLoading={isSavingDate}

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
-import { ALL_APPLICATIONS, useListApplicationsQuery } from '../api/appApi'
+import { useListAllApplicationsQuery } from '../api/appApi'
 import { Card } from '../components/ui/Card'
 import { CompanyAvatar } from '../components/ui/CompanyAvatar'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -8,6 +8,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { Skeleton } from '../components/ui/Skeleton'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { funnel, kpis, recentActivity, upcomingFollowUps } from '../lib/analytics'
+import { formatFollowUp, isOverdue } from '../lib/format'
 
 // Loaded on demand so Recharts stays out of the main bundle.
 const AppliedChart = lazy(() => import('../components/charts/AppliedChart'))
@@ -17,8 +18,8 @@ const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
 export function DashboardPage() {
-  const { data, isLoading, isError, refetch } = useListApplicationsQuery(ALL_APPLICATIONS)
-  const apps = data?.data ?? []
+  const { data, isLoading, isError, refetch } = useListAllApplicationsQuery()
+  const apps = data ?? []
 
   return (
     <div>
@@ -127,7 +128,7 @@ function DashboardContent({ apps }: { apps: Parameters<typeof kpis>[0] }) {
           {followUps.length === 0 && <p className="text-sm text-muted">No follow-ups scheduled.</p>}
           <ul className="divide-y divide-border">
             {followUps.map((app) => {
-              const overdue = Date.parse(app.followUpAt!) < Date.now()
+              const overdue = isOverdue(app.followUpAt!)
               return (
                 <li key={app.id}>
                   <Link
@@ -143,7 +144,7 @@ function DashboardContent({ apps }: { apps: Parameters<typeof kpis>[0] }) {
                       <StatusBadge status={app.status} />
                       <span className={`text-xs ${overdue ? 'text-accent-text' : 'text-muted'}`}>
                         {overdue ? 'Overdue · ' : ''}
-                        {formatDate(app.followUpAt!)}
+                        {formatFollowUp(app.followUpAt!, { month: 'short', day: 'numeric' })}
                       </span>
                     </span>
                   </Link>

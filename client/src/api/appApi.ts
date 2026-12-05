@@ -17,9 +17,6 @@ interface CursorPage<T> {
   nextCursor: string | null
 }
 
-/** One page big enough for a personal pipeline; shared so every view reuses one cache entry. */
-export const ALL_APPLICATIONS = { limit: 100 }
-
 export const appApi = createApi({
   reducerPath: 'appApi',
   baseQuery: baseQueryWithReauth,
@@ -67,11 +64,24 @@ export const appApi = createApi({
       query: () => '/applications/summary',
       providesTags: ['Applications'],
     }),
-    listApplications: builder.query<
-      CursorPage<Application>,
-      { status?: string; limit?: number } | void
-    >({
-      query: (params) => ({ url: '/applications', params: params ?? undefined }),
+    /** The board and dashboard need every application, so all pages are followed. */
+    listAllApplications: builder.query<Application[], void>({
+      async queryFn(_arg, _api, _extraOptions, baseQuery) {
+        const applications: Application[] = []
+        let cursor: string | null = null
+        do {
+          const result = await baseQuery({
+            url: '/applications',
+            params: { limit: 100, ...(cursor && { cursor }) },
+          })
+          // A partial list would show wrong counts, so one failed page fails the query.
+          if (result.error) return { error: result.error }
+          const page = result.data as CursorPage<Application>
+          applications.push(...page.data)
+          cursor = page.nextCursor
+        } while (cursor)
+        return { data: applications }
+      },
       providesTags: ['Applications'],
     }),
     createApplication: builder.mutation<
@@ -123,7 +133,7 @@ export const {
   useListMatchesQuery,
   useMarkMatchesSeenMutation,
   useGetApplicationsSummaryQuery,
-  useListApplicationsQuery,
+  useListAllApplicationsQuery,
   useCreateApplicationMutation,
   useGetApplicationQuery,
   useUpdateApplicationMutation,

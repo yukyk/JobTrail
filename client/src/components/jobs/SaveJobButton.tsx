@@ -1,16 +1,12 @@
 import { Check, Plus } from 'lucide-react'
-import {
-  ALL_APPLICATIONS,
-  useCreateApplicationMutation,
-  useListApplicationsQuery,
-} from '../../api/appApi'
+import { useCreateApplicationMutation, useListAllApplicationsQuery } from '../../api/appApi'
 import { Button } from '../forms/Button'
 
 /** "Saved" comes from the pipeline itself, so it survives a reload. */
 export function SaveJobButton({ jobId }: { jobId: string }) {
-  const { data } = useListApplicationsQuery(ALL_APPLICATIONS)
+  const { data } = useListAllApplicationsQuery()
   const [createApplication, { isLoading, isError }] = useCreateApplicationMutation()
-  const saved = data?.data.some((a) => a.jobId === jobId) ?? false
+  const saved = data?.some((a) => a.jobId === jobId) ?? false
   const Icon = saved ? Check : Plus
 
   return (

@@ -92,6 +92,10 @@ The API also calls the job APIs, when a search misses the cache.
 | 50 | Email jobs are deleted once sent, and failed ones after an hour | A reset email holds the raw token, which must not linger in Redis | Keeping job history; queueing only a user ID and creating the token in the worker |
 | 51 | BullMQ uses its own Redis connections | Workers must wait through an outage while the API and cache must fail fast | Sharing the cache connection |
 | 52 | The client uses the real API by default; mocks are opt-in and still used by client tests and CI | The finished app should run against its backend, while the UI stays testable without one | Removing the mocks |
+| 53 | A listener resets both RTK Query caches whenever the session ends | One place covers logout and a failed refresh, so the next user never sees cached data | Resetting at each call site, which is easy to miss |
+| 54 | The board and dashboard load applications by following every cursor | Both need every row with its status history | The summary endpoint, which only returns counts; one larger page |
+| 55 | A follow-up is compared and shown as a calendar date | It is picked as a date but stored as midnight UTC, so comparing instants marked today as overdue | Comparing timestamps |
+| 56 | The last job search is kept in a Redux slice, cleared when the session ends | Returning from a job keeps the results, including pages added by "Load more" | URL parameters, which keep only the filters |
 
 ## Backend layout
 

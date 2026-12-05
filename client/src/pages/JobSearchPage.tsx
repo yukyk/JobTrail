@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -10,7 +10,8 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { Skeleton } from '../components/ui/Skeleton'
 import { useLazySearchJobsQuery } from '../api/appApi'
 import { getErrorMessage } from '../api/errors'
-import type { Job } from '../api/contract'
+import { useAppDispatch, useAppSelector } from '../app/hooks'
+import { pageReceived } from '../features/jobSearch/jobSearchSlice'
 
 const SOURCES = ['adzuna', 'remotive', 'arbeitnow']
 
@@ -34,33 +35,40 @@ const inputClass = 'w-full bg-transparent py-2.5 text-sm text-white placeholder:
 const fieldClass = 'flex flex-1 items-center gap-2 rounded-lg border border-border bg-white/5 px-3'
 
 export function JobSearchPage() {
+  const dispatch = useAppDispatch()
+  const { filters, results, nextCursor, partial, loaded } = useAppSelector((s) => s.jobSearch)
   const { register, handleSubmit } = useForm<SearchFormValues>({
     resolver: zodResolver(searchFormSchema),
-    defaultValues: { q: '', location: '', remote: false, sources: [] },
+    defaultValues: filters,
   })
   const [triggerSearch, { isFetching, isError, error }] = useLazySearchJobsQuery()
-  const [results, setResults] = useState<Job[]>([])
-  const [nextCursor, setNextCursor] = useState<string | null>(null)
-  const [loaded, setLoaded] = useState(false)
-  const [partial, setPartial] = useState(false)
-  const [lastValues, setLastValues] = useState<SearchFormValues>({})
   const [showFilters, setShowFilters] = useState(false)
+  // A response that arrives after leaving is dropped: the user may have logged out.
+  const mounted = useRef(false)
 
   const runSearch = async (values: SearchFormValues, cursor?: string) => {
-    setLastValues(values)
     const result = await triggerSearch({ ...toParams(values), cursor })
       .unwrap()
       .catch(() => null)
-    if (!result) return
-    setResults((prev) => (cursor ? [...prev, ...result.data] : result.data))
-    setNextCursor(result.nextCursor)
-    setPartial(result.partial ?? false)
-    setLoaded(true)
+    if (!result || !mounted.current) return
+    dispatch(
+      pageReceived({
+        filters: values,
+        data: result.data,
+        nextCursor: result.nextCursor,
+        partial: result.partial ?? false,
+        append: Boolean(cursor),
+      }),
+    )
   }
 
-  // Show the latest jobs straight away instead of an empty page.
+  // Show the latest jobs straight away instead of an empty page, unless a search is kept.
   useEffect(() => {
-    runSearch({})
+    mounted.current = true
+    if (!loaded) runSearch(filters)
+    return () => {
+      mounted.current = false
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -180,7 +188,7 @@ export function JobSearchPage() {
                 fullWidth={false}
                 isLoading={isFetching}
                 className="mt-4"
-                onClick={() => runSearch(lastValues, nextCursor)}
+                onClick={() => runSearch(filters, nextCursor)}
               >
                 Load more
               </Button>
