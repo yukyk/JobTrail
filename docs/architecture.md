@@ -96,6 +96,7 @@ The API also calls the job APIs, when a search misses the cache.
 | 54 | The board and dashboard load applications by following every cursor | Both need every row with its status history | The summary endpoint, which only returns counts; one larger page |
 | 55 | A follow-up is compared and shown as a calendar date | It is picked as a date but stored as midnight UTC, so comparing instants marked today as overdue | Comparing timestamps |
 | 56 | The last job search is kept in a Redux slice, cleared when the session ends | Returning from a job keeps the results, including pages added by "Load more" | URL parameters, which keep only the filters |
+| 57 | `npm run dev` at the root is a small Node script that starts Redis in WSL, the API, the worker and the client | One command on Windows with no root dependencies, and common failures explained | `concurrently`, which only covers the process output; Docker, which the project leaves for later |
 
 ## Backend layout
 

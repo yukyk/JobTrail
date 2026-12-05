@@ -339,9 +339,27 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 | `VITE_API_URL` | `http://localhost:4000/api/v1` | Where the API lives |
 | `VITE_USE_MOCKS` | `false` | `true` runs without a backend |
 
+### Run everything with one command
+
+On Windows, from the repository root:
+
+```bash
+npm run install:all   # first time only
+npm run dev           # Redis, API, worker and client
+```
+
+`npm run dev` ([scripts/dev.mjs](scripts/dev.mjs)):
+
+- installs missing dependencies, and creates `server/.env` from the example, then stops so you can fill it in (`client/.env` you copy yourself);
+- starts Redis in the WSL distro `Ubuntu` if it does not answer, and keeps WSL awake while it runs;
+- adds `--use-system-ca` to `NODE_OPTIONS`, so Node also trusts the Windows certificate store (fixes `SELF_SIGNED_CERT_IN_CHAIN` with SMTP);
+- explains a busy port or an unreachable MongoDB in plain words.
+
+Press Ctrl+C to stop everything. Redis itself is left running. Redis must already be installed in WSL (`sudo apt install redis-server`), and MongoDB is not started for you.
+
 ### Run (real mode)
 
-Use three terminals, each starting in the repository root.
+To run the parts separately instead, use three terminals, each starting in the repository root.
 
 ```bash
 cd server && npm run dev          # API on http://localhost:4000
