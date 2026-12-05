@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
@@ -9,15 +9,18 @@ import { MoveSelect } from '../components/pipeline/MoveSelect'
 import { StageStepper } from '../components/pipeline/StageStepper'
 import { Card } from '../components/ui/Card'
 import { CompanyAvatar } from '../components/ui/CompanyAvatar'
+import { ConfirmDelete } from '../components/ui/ConfirmDelete'
 import { EmptyState } from '../components/ui/EmptyState'
 import { Skeleton } from '../components/ui/Skeleton'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import {
   useAddApplicationNoteMutation,
+  useDeleteApplicationMutation,
   useGetApplicationQuery,
   useUpdateApplicationMutation,
 } from '../api/appApi'
 import { addNoteRequestSchema, type AddNoteRequest } from '../api/contract'
+import { getErrorMessage } from '../api/errors'
 import { formatDate } from '../lib/format'
 
 export function ApplicationDetailPage() {
@@ -29,6 +32,12 @@ export function ApplicationDetailPage() {
   ] = useUpdateApplicationMutation()
   const [addNote, { isLoading: isAddingNote }] = useAddApplicationNoteMutation()
   const [followUpAt, setFollowUpAt] = useState('')
+  const [
+    deleteApplication,
+    { isLoading: isDeleting, error: deleteError, reset: clearDeleteError },
+  ] = useDeleteApplicationMutation()
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const navigate = useNavigate()
 
   const {
     register,
@@ -51,6 +60,16 @@ export function ApplicationDetailPage() {
       .unwrap()
       .catch(() => null)
     if (result) reset({ text: '' })
+  }
+
+  const onDelete = async () => {
+    const result = await deleteApplication(application.id)
+    if (!result.error) navigate('/app/pipeline', { replace: true })
+  }
+
+  const keep = () => {
+    clearDeleteError()
+    setConfirmingDelete(false)
   }
 
   return (
@@ -155,6 +174,23 @@ export function ApplicationDetailPage() {
               ))}
             </ol>
           </Card>
+          {confirmingDelete ? (
+            <ConfirmDelete
+              name={application.title}
+              question="Delete this application, with its notes and history?"
+              isLoading={isDeleting}
+              error={
+                deleteError &&
+                getErrorMessage(deleteError, 'Could not delete this application. Please try again.')
+              }
+              onDelete={onDelete}
+              onKeep={keep}
+            />
+          ) : (
+            <Button variant="secondary" onClick={() => setConfirmingDelete(true)}>
+              Delete application
+            </Button>
+          )}
         </div>
       </div>
     </div>

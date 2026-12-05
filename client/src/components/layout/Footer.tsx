@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Logo } from '../brand/Logo'
 
 const PRODUCT_LINKS = [
@@ -29,9 +30,12 @@ export function Footer() {
           <ul className="space-y-3 text-sm text-muted">
             {PRODUCT_LINKS.map((link) => (
               <li key={link.href}>
-                <a href={link.href} className="transition-colors hover:text-white">
+                <Link
+                  to={{ pathname: '/', hash: link.href }}
+                  className="transition-colors hover:text-white"
+                >
                   {link.label}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

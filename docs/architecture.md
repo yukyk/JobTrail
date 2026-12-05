@@ -35,6 +35,7 @@ The API also calls the job APIs, when a search misses the cache.
 - A follow-up saved while Redis is down gets no reminder.
 - Registration reveals whether an email is already registered.
 - No Swagger page; the routes are listed in `spec.md` section 5.
+- Server tests crash intermittently on Windows (`0xC0000409`), cause unknown. Failed full runs, 2026-12-06: 4 of 10 as configured, 1 of 10 with BullMQ's native `msgpackr-extract` disabled, 0 of 5 with Vitest's thread pool (stopped early, too few to conclude). No retry hides it.
 
 ## Decisions
 
@@ -97,6 +98,8 @@ The API also calls the job APIs, when a search misses the cache.
 | 55 | A follow-up is compared and shown as a calendar date | It is picked as a date but stored as midnight UTC, so comparing instants marked today as overdue | Comparing timestamps |
 | 56 | The last job search is kept in a Redux slice, cleared when the session ends | Returning from a job keeps the results, including pages added by "Load more" | URL parameters, which keep only the filters |
 | 57 | `npm run dev` at the root is a small Node script that starts Redis in WSL, the API, the worker and the client | One command on Windows with no root dependencies, and common failures explained | `concurrently`, which only covers the process output; Docker, which the project leaves for later |
+| 58 | Section links are router links to `/#section`, and the landing page scrolls to the hash | They work from the login pages without reloading the app | Plain `href="/#section"`, which reloads and restores the session again |
+| 59 | Every delete uses one inline confirm component with focus on "Keep" | Consistent, on-theme and safe by default | `window.confirm` |
 
 ## Backend layout
 

@@ -58,12 +58,13 @@ I also used it to learn:
 
 - Save a listing, or add a job found elsewhere by hand.
 - Board and table views, with a text filter.
+- Delete an application, after a confirmation.
 - Status changes follow fixed rules: saved, applied, assessment, interview, offer, plus rejected and withdrawn.
 - Notes, status history and a follow-up date on each application.
 
 **Saved searches and reminders**
 
-- Saved searches collect matches and mark the unseen ones.
+- Saved searches collect matches, mark the unseen ones and link each to its job.
 - A daily background run fetches new listings, and can email you when there are new matches.
 - A follow-up date schedules a reminder email.
 
@@ -74,7 +75,7 @@ I also used it to learn:
 
 **Planned (not built)**
 
-- Delete an application, and edit the resume version and contact fields, from the interface (the API already supports all three)
+- Edit the resume version and contact fields from the interface (the API already supports both)
 - Swagger / OpenAPI page
 - Deployment
 
@@ -393,7 +394,7 @@ Set `VITE_USE_MOCKS=true` in `client/.env` and run only the client. Data is samp
 | Applications | Concurrent saves, idempotency keys, status rules, ownership, paging, validation |
 | Saved searches | No repeat matches, unseen-first paging, rebuilding on edit, ownership |
 | Background jobs | Retry with backoff, a job surviving a worker restart, reminder rescheduling and skipping, daily digest |
-| Client | Single shared refresh, session expiry, status rules, dashboard calculations, mock contract, a search-and-save smoke test |
+| Client | Single shared refresh, session expiry and cache clearing, full pagination, follow-up dates, status rules, dashboard calculations, mock contract, delete confirmations, a search-and-save smoke test |
 | Main flow | `server/src/smoke.test.ts`: register, log in, search, save, move status, summary |
 
 Run in `client/` and in `server/`:
@@ -406,6 +407,8 @@ npm run build
 ```
 
 Server tests need MongoDB and Redis running, and read `server/.env`. They use databases whose names end in `_test` and use fake job providers.
+
+On Windows, a server test process sometimes exits with code `3221226505` (`0xC0000409`) before its tests run. In 10 local runs of the full suite it happened in 4. The cause is not known; running again usually passes.
 
 The [CI workflow](.github/workflows/ci.yml) runs on pushes and pull requests to `main`:
 
@@ -448,14 +451,16 @@ Entry points: `server/src/server.ts` (API), `server/src/worker.ts` (worker) and 
 - Search covers only what the sources return, matches title and company only, and keeps the newest 200 results.
 - Only the first page of Arbeitnow and Adzuna results is fetched. Remotive delays its listings by 24 hours.
 - Creating or editing a saved search matches jobs already stored. New listings arrive with searches and the daily run.
-- A follow-up date means midnight UTC. A follow-up saved while Redis is down gets no reminder.
+- A follow-up is shown as a calendar day, but its reminder email is sent from midnight UTC on that day. A follow-up saved while Redis is down gets no reminder.
+- The server tests can crash intermittently on Windows (see [Testing and CI](#testing-and-ci)).
 - Rate limits use fixed windows, so a short burst across a window boundary can pass.
 - An access token already issued stays valid for up to 15 minutes after a password reset.
 - Registration reveals whether an email is already registered.
 
 **What I would do next**
 
-- Add the missing interface actions: delete an application, resume version and contact.
+- Add resume version and contact to the interface.
+- Find the cause of the Windows test crash.
 - Add an OpenAPI page.
 - Deploy it, after reviewing cookie, proxy and email settings.
 - Fetch more than the first page from the sources that support it.

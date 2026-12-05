@@ -1,4 +1,4 @@
-import { createApi } from '@reduxjs/toolkit/query/react'
+import { createApi, type FetchArgs, type FetchBaseQueryError } from '@reduxjs/toolkit/query/react'
 import { baseQueryWithReauth } from './baseApi'
 import type {
   Application,
@@ -15,6 +15,26 @@ import type {
 interface CursorPage<T> {
   data: T[]
   nextCursor: string | null
+}
+
+type Request = (
+  args: FetchArgs,
+) =>
+  | PromiseLike<{ data?: unknown; error?: FetchBaseQueryError }>
+  | { data?: unknown; error?: FetchBaseQueryError }
+
+/** Follows every cursor. One failed page fails the whole list, so nothing is silently missing. */
+async function allPages<T>(request: Request, url: string, limit: number) {
+  const items: T[] = []
+  let cursor: string | null = null
+  do {
+    const result = await request({ url, params: { limit, ...(cursor && { cursor }) } })
+    if (result.error) return { error: result.error }
+    const page = result.data as CursorPage<T>
+    items.push(...page.data)
+    cursor = page.nextCursor
+  } while (cursor)
+  return { data: items }
 }
 
 export const appApi = createApi({
@@ -48,8 +68,9 @@ export const appApi = createApi({
       query: (id) => ({ url: `/saved-searches/${id}`, method: 'DELETE' }),
       invalidatesTags: ['SavedSearches', 'Matches'],
     }),
-    listMatches: builder.query<CursorPage<SearchMatch>, string>({
-      query: (savedSearchId) => `/saved-searches/${savedSearchId}/matches`,
+    listMatches: builder.query<SearchMatch[], string>({
+      queryFn: (savedSearchId, _api, _extraOptions, baseQuery) =>
+        allPages<SearchMatch>(baseQuery, `/saved-searches/${savedSearchId}/matches`, 50),
       providesTags: ['Matches'],
     }),
     markMatchesSeen: builder.mutation<void, string>({
@@ -66,22 +87,8 @@ export const appApi = createApi({
     }),
     /** The board and dashboard need every application, so all pages are followed. */
     listAllApplications: builder.query<Application[], void>({
-      async queryFn(_arg, _api, _extraOptions, baseQuery) {
-        const applications: Application[] = []
-        let cursor: string | null = null
-        do {
-          const result = await baseQuery({
-            url: '/applications',
-            params: { limit: 100, ...(cursor && { cursor }) },
-          })
-          // A partial list would show wrong counts, so one failed page fails the query.
-          if (result.error) return { error: result.error }
-          const page = result.data as CursorPage<Application>
-          applications.push(...page.data)
-          cursor = page.nextCursor
-        } while (cursor)
-        return { data: applications }
-      },
+      queryFn: (_arg, _api, _extraOptions, baseQuery) =>
+        allPages<Application>(baseQuery, '/applications', 100),
       providesTags: ['Applications'],
     }),
     createApplication: builder.mutation<

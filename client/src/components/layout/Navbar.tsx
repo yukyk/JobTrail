@@ -7,10 +7,6 @@ import { useAppDispatch, useAppSelector } from '../../app/hooks'
 import { clearCredentials } from '../../features/auth/authSlice'
 import { useLogoutMutation } from '../../api/authApi'
 
-/**
- * Section anchors land content in F2 — they render now so the nav looks complete for
- * the hero review, and simply do nothing until those sections exist.
- */
 const SECTION_LINKS = [
   { label: 'Features', href: '#features' },
   { label: 'How it works', href: '#how-it-works' },
@@ -47,13 +43,13 @@ export function Navbar() {
 
         <div className="hidden items-center gap-8 md:flex">
           {SECTION_LINKS.map((link) => (
-            <a
+            <Link
               key={link.href}
-              href={link.href}
+              to={{ pathname: '/', hash: link.href }}
               className="text-sm font-medium text-zinc-400 transition-colors hover:text-white"
             >
               {link.label}
-            </a>
+            </Link>
           ))}
         </div>
 
@@ -111,14 +107,14 @@ export function Navbar() {
           }}
         >
           {SECTION_LINKS.map((link) => (
-            <a
+            <Link
               key={link.href}
-              href={link.href}
+              to={{ pathname: '/', hash: link.href }}
               className="text-sm font-medium text-zinc-300 hover:text-white"
               onClick={() => setMobileMenuOpen(false)}
             >
               {link.label}
-            </a>
+            </Link>
           ))}
           <hr className="border-white/10" />
           {isAuthenticated ? (

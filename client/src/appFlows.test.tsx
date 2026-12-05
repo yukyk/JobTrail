@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
-import { beforeEach, expect, test } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import { TOUR_STORAGE_KEY } from './components/tour/tourSteps'
 import * as db from './mocks/db'
 import { DEMO_USER_ID } from './mocks/demoSeed'
@@ -138,6 +138,52 @@ test(
     expect(await screen.findByText('Showing 7 jobs', {}, wait)).toBeInTheDocument()
     expect(screen.getByLabelText('Keywords')).toHaveValue('Engineer')
     expect(count('GET /jobs/search')).toBe(searches)
+  },
+  slow,
+)
+
+test(
+  'section links work from the login page',
+  async () => {
+    const scrolled: string[] = []
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      scrolled.push(this.id)
+    })
+    const { user } = renderApp('/login')
+    await screen.findByLabelText('Password', {}, wait)
+
+    await user.click(screen.getAllByRole('link', { name: 'FAQ' })[0])
+
+    await waitFor(() => expect(scrolled).toContain('faq'), wait)
+  },
+  slow,
+)
+
+test(
+  'an application can be deleted after confirming',
+  async () => {
+    const { user } = signedInAt('/app/applications/demo-app-0')
+    await user.click(await screen.findByRole('button', { name: 'Delete application' }, wait))
+    expect(requests.some((r) => r.startsWith('DELETE'))).toBe(false)
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByRole('heading', { name: 'Pipeline' }, wait)).toBeInTheDocument()
+    expect(screen.queryByText('Application not found')).not.toBeInTheDocument()
+    expect(db.findApplicationById('demo-app-0', DEMO_USER_ID)).toBeNull()
+  },
+  slow,
+)
+
+test(
+  'a saved search match opens the job',
+  async () => {
+    const { user } = signedInAt('/app/saved-searches')
+    const [match] = await screen.findAllByRole('link', { name: /React Developer ·/ }, wait)
+
+    await user.click(match)
+
+    expect(await screen.findByRole('link', { name: 'Back to search' }, wait)).toBeInTheDocument()
   },
   slow,
 )

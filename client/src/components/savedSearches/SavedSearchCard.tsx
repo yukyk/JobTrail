@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   useDeleteSavedSearchMutation,
   useListMatchesQuery,
@@ -6,13 +7,13 @@ import {
 } from '../../api/appApi'
 import type { SavedSearch } from '../../api/contract'
 import { getErrorMessage } from '../../api/errors'
-import { Button } from '../forms/Button'
+import { ConfirmDelete } from '../ui/ConfirmDelete'
 import { Skeleton } from '../ui/Skeleton'
 
 function MatchesList({ savedSearchId }: { savedSearchId: string }) {
   const { data, isLoading, isError } = useListMatchesQuery(savedSearchId)
   const [markSeen] = useMarkMatchesSeenMutation()
-  const matches = data?.data ?? []
+  const matches = data ?? []
   if (isLoading) return <Skeleton className="mt-3 h-8" />
   if (isError) return <p className="mt-3 text-xs text-accent-text">Could not load matches.</p>
   if (matches.length === 0) return <p className="text-xs text-muted">No matches yet.</p>
@@ -37,9 +38,12 @@ function MatchesList({ savedSearchId }: { savedSearchId: string }) {
           {!match.seen && (
             <span className="rounded-full bg-accent px-2 py-0.5 font-semibold text-black">New</span>
           )}
-          <span className={match.seen ? 'text-muted' : 'text-white'}>
+          <Link
+            to={`/app/jobs/${match.job.id}`}
+            className={`hover:text-accent-text hover:underline ${match.seen ? 'text-muted' : 'text-white'}`}
+          >
             {match.job.title} · {match.job.company}
-          </span>
+          </Link>
         </div>
       ))}
     </div>
@@ -92,30 +96,14 @@ export function SavedSearchCard({ search, onEdit, onDeleted }: SavedSearchCardPr
       </div>
 
       {confirming && (
-        <div
-          role="group"
-          aria-label={`Confirm deleting ${search.name}`}
-          className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-accent/40 p-3"
-        >
-          <p className="mr-auto text-sm">Delete this search?</p>
-          <Button fullWidth={false} isLoading={isLoading} onClick={onDelete}>
-            Delete
-          </Button>
-          <Button
-            variant="secondary"
-            fullWidth={false}
-            disabled={isLoading}
-            onClick={keep}
-            autoFocus
-          >
-            Keep
-          </Button>
-          {error && (
-            <p role="alert" className="w-full text-sm text-accent-text">
-              {getErrorMessage(error, 'Could not delete this search. Please try again.')}
-            </p>
-          )}
-        </div>
+        <ConfirmDelete
+          name={search.name}
+          question="Delete this search?"
+          isLoading={isLoading}
+          error={error && getErrorMessage(error, 'Could not delete this search. Please try again.')}
+          onDelete={onDelete}
+          onKeep={keep}
+        />
       )}
 
       <MatchesList savedSearchId={search.id} />

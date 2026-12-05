@@ -201,10 +201,10 @@ export const handlers: HttpHandler[] = [
   http.get(`${API_URL}/saved-searches/:id/matches`, ({ request, params }) => {
     const user = authenticate(request)
     if (!user) return unauthorized()
-    return HttpResponse.json({
-      data: db.listMatches(params.id as string, user.id),
-      nextCursor: null,
-    })
+    const url = new URL(request.url)
+    const limit = Number(url.searchParams.get('limit') ?? 20)
+    const matches = db.listMatches(params.id as string, user.id)
+    return HttpResponse.json(paginate(matches, url.searchParams.get('cursor'), limit))
   }),
 
   http.post(`${API_URL}/saved-searches/:id/matches/seen`, ({ request, params }) => {

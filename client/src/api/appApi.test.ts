@@ -81,3 +81,19 @@ test('a failed refresh also empties the cache', async () => {
   expect(store.getState().auth.status).toBe('unauthenticated')
   expect(cached(store)).toBeUndefined()
 })
+
+test('saved search matches are loaded past the first page', async () => {
+  const store = signedInStore()
+  const match = (id: number) => ({ id: String(id) })
+  server.use(
+    http.get(`${API}/saved-searches/:id/matches`, ({ request }) =>
+      new URL(request.url).searchParams.has('cursor')
+        ? HttpResponse.json({ data: [match(2)], nextCursor: null })
+        : HttpResponse.json({ data: [match(1)], nextCursor: 'next' }),
+    ),
+  )
+
+  const { data } = await store.dispatch(appApi.endpoints.listMatches.initiate('any'))
+
+  expect(data?.map((m) => m.id)).toEqual(['1', '2'])
+})
